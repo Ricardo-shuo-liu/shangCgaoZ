@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "repairSeconds": 10,
+  "roamDestruction": {
+    "blastRadius": 8.5,
+    "blastMaxCells": 3,
+    "playerCooldownMs": 750,
+    "maxDamagedRatio": 0.25,
+    "minMaxDamagedCells": 2
+  },
+  "battle": {
+    "zone": { "x0": -126, "z0": -32, "x1": 106, "z1": 122 },
+    "zoneName": "中央教学区",
+    "spawns": {
+      "0": [[0, 108], [-7, 108], [7, 108], [-14, 107], [14, 107]],
+      "1": [[0, -24], [-7, -24], [7, -24], [-14, -24], [14, -24]]
+    },
+    "spawnYaw": { "0": 0, "1": 3.141593 },
+    "countdownMs": 3500,
+    "modes": {
+      "1": { "target": 8, "durationMs": 240000, "respawnMs": 3000 },
+      "3": { "target": 20, "durationMs": 360000, "respawnMs": 3000 },
+      "5": { "target": 35, "durationMs": 480000, "respawnMs": 3000 }
+    },
+    "weapons": {
+      "rifle": { "damage": 12, "maxHitDamage": 14, "range": 90, "rateMs": 130, "magazine": 30, "reloadMs": 1600 },
+      "rocket": { "damage": 78, "radius": 9.0, "maxHitDamage": 86, "range": 80, "rateMs": 900, "magazine": 5, "resupplyMs": 3400 }
+    }
+  }
+}

@@ -1,0 +1,262 @@
+/* =====================================================================
+ * v2 校园对战 / 武器栏 / 对战大厅 / 联机大厅补充样式
+ * ===================================================================== */
+
+/* 顶部状态条避开右上角工具栏 */
+#statusBar{top:calc(var(--pad) + 58px)}
+#queueBar{top:calc(var(--pad) + 126px)}
+#destroyList{top:calc(var(--pad) + 72px)}
+@media(max-width:1020px) and (min-width:791px){
+  .tools{gap:6px}
+  .tools .tool{padding:0 12px;font-size:14px}
+  .tools .tool span:not(#timeIcon){display:none}
+  .tools .battle-tool{padding:0 14px}
+  .tools .battle-tool span{display:inline}
+  .tools #online{padding:0 12px}
+}
+/* 窄屏手机：标题让位给 8 个工具按钮，状态条改为横排 */
+@media(max-width:600px){
+  .tl{display:none!important}
+  .tools{left:var(--pad);right:var(--pad);top:calc(var(--pad) + env(safe-area-inset-top,0px));justify-content:flex-end;gap:5px;flex-wrap:nowrap}
+  .tools .tool,.tools .circle{height:38px;min-width:38px;width:38px;padding:0;border-radius:13px}
+  .tools .battle-tool{width:auto;min-width:42px;padding:0 10px}
+  .tools .battle-tool span{display:none}
+  .tools .tool svg{width:20px;height:20px}
+  .tools #online{padding:0;width:38px}
+}
+@media(max-width:790px),(max-height:560px){
+  #statusBar{left:0;right:0;transform:none;justify-content:center;flex-direction:row;top:54px;gap:5px;white-space:nowrap}
+  #wantedBox,#healthBox{flex-shrink:0;padding:3px 9px;font-size:11px;gap:5px}
+  #healthTrack{width:84px;height:7px}
+  #wantedStars{font-size:14px;letter-spacing:1px}
+  #healthTxt{font-size:11px;min-width:22px}
+  body.mobile #miniwrap{top:92px}
+}
+
+/* 顶部「对战」入口按钮：醒目的红橙渐变 */
+.tools .battle-tool{
+  position:relative;padding:0 18px;height:47px;border-radius:16px;color:#fff!important;font-weight:800;letter-spacing:.1em;
+  background:linear-gradient(135deg,#d8442f,#f07b3a);border:1px solid #ffe1c4aa;
+  box-shadow:0 5px 18px #c53f2a66,inset 0 1px 0 #ffffff55;
+}
+.tools .battle-tool svg{color:#fff!important;width:21px;height:21px;filter:drop-shadow(0 1px 1px #0004)}
+.tools .battle-tool:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.tools .battle-tool.queued{background:linear-gradient(135deg,#2f6bd0,#4d9bf0);box-shadow:0 5px 18px #2a5eb866}
+.tools .battle-tool.queued:after{content:"";position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:#ffe36a;box-shadow:0 0 0 3px #ffe36a44;animation:btPulse 1s infinite}
+@keyframes btPulse{50%{transform:scale(.55);opacity:.6}}
+@media(max-width:790px),(max-height:560px){
+  .tools .battle-tool{padding:0 10px;height:39px;border-radius:14px}
+  .tools .battle-tool svg{width:19px;height:19px}
+  .tools .battle-tool span{display:none}
+}
+
+/* 对战大厅弹窗 */
+#battlePanel{width:min(960px,97vw)}
+.battleHero{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start;margin-bottom:14px}
+.battleHero h2{margin:0 0 6px;font-size:21px;color:#0b3b4f;letter-spacing:.04em}
+.battleHero h2 span{color:#c43f2c}
+.battleHero p{margin:0 0 10px;font-size:13px;line-height:1.65;color:#3d5a62}
+.battleHero p b{color:#b23c2a}
+.battleConnLine{display:flex;align-items:center;gap:8px;background:#eef5f2;border:1px solid #d7e6df;border-radius:12px;padding:7px 11px;font-size:12.5px;flex-wrap:wrap}
+.battleConnLine .dot{width:10px;height:10px;border-radius:50%;background:#a4b3b0;flex-shrink:0}
+.battleConnLine .dot.on{background:#18b876;box-shadow:0 0 0 4px #18b87622}
+.battleConnLine .dot.busy{background:#eda72e;box-shadow:0 0 0 4px #eda72e22}
+.battleConnLine b{font-weight:600;color:#31555e}
+.battleConnLine .option{padding:4px 10px;border-radius:9px;font-size:12px;margin-left:auto;background:#c9432f;color:#fff}
+.battleConnLine .option:hover{background:#dd543f}
+.battleRules{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;background:linear-gradient(135deg,#fff7ee,#f1f8f4);border:1px solid #f1dfc8;border-radius:14px;padding:11px 13px;font-size:12px;align-content:center}
+.battleRules span{color:#9a6a44;font-weight:600;white-space:nowrap}
+.battleRules b{color:#20444f;font-weight:600}
+.battleModes{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:12px}
+.bmode{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 15px 13px;border-radius:17px;background:#f3f7f4;border:1.5px solid #dbe8e1;white-space:normal;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s,background .16s}
+.bmode:hover{transform:translateY(-2px);border-color:#f0a37a;box-shadow:0 8px 22px #b9502a1f;background:#fffaf4}
+.bmode .bmtag{position:absolute;right:13px;top:12px;font-size:19px;font-weight:900;letter-spacing:.02em;color:#cf4a2e;background:#ffe9d9;border-radius:10px;padding:3px 9px;line-height:1.2}
+.bmode b{font-size:17px;color:#123e4c}
+.bmode i{font-style:normal;font-size:12px;color:#637e84;line-height:1.45;padding-right:40px}
+.bmode em{font-style:normal;font-size:12px;color:#2c6c8c;font-variant-numeric:tabular-nums;margin:3px 0 2px}
+.bmode .bmbtn{display:inline-flex;justify-content:center;align-items:center;width:100%;margin-top:5px;padding:8px 10px;border-radius:11px;background:#cf4a2e;color:#fff;font-weight:700;font-size:13px;letter-spacing:.04em}
+.bmode:hover .bmbtn{background:#e25a3b}
+.bmode.queued{border-color:#2f6bd0;background:#eef5ff;box-shadow:0 0 0 3px #2f6bd022}
+.bmode.queued .bmtag{color:#2359b5;background:#dbe9ff}
+.bmode.queued .bmbtn{background:#9b3d2f}
+.bmode.queued .bmbtn:hover{background:#b34a3a}
+.bmode.offline .bmbtn{background:#8ea0a4}
+.bmode.offline:hover .bmbtn{background:#8ea0a4}
+#battleQueueStatus{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 10px;background:#e8f2fb;border:1px solid #c4ddf2;color:#255a82;border-radius:12px;padding:9px 12px;font-size:13px}
+#battleQueueStatus .spin,#queueBar .spin{width:13px;height:13px;border-radius:50%;border:2px solid #ffffff66;border-top-color:#2f6bd0;animation:qspin 1s linear infinite;flex-shrink:0;display:inline-block}
+#battleQueueStatus span{flex:1;margin-left:8px}
+#battleQueueStatus button{background:#2b6ba3;color:#fff;border-radius:9px;padding:5px 12px;font-size:12px;flex-shrink:0}
+#battleQueueStatus button:hover{background:#357dbb}
+#battlePanel>p.small{line-height:1.7}
+
+/* 联机大厅内的对战快捷入口 */
+.onlineBattleQuick{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:11px;padding:10px 12px;border-radius:13px;background:linear-gradient(135deg,#fff2e6,#ffe9de);border:1px solid #f5cfb5}
+.onlineBattleQuick div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.onlineBattleQuick b{font-size:14px;color:#9c3420}
+.onlineBattleQuick span{font-size:11.5px;color:#876a5c}
+.onlineBattleQuick button{border-radius:10px;padding:8px 12px;font-size:12.5px;flex-shrink:0;background:#cf4a2e}
+.onlineBattleQuick button:hover{background:#e25a3b}
+
+/* 对战名牌上的战绩 */
+.rtag .rkda{font-size:10px;font-weight:600;color:#d8ecff;background:#0d2130b8;border-radius:8px;padding:1px 7px;text-shadow:0 1px 2px #000a}
+.rtag.foe .rkda{color:#ffd9cf}
+
+/* 对局 HUD 按钮组 */
+#mhBtns{position:absolute;right:var(--pad);top:var(--pad);display:flex;align-items:center;gap:8px;pointer-events:auto;z-index:2}
+#mhBtns .frost{height:38px;min-height:38px;padding:0 14px;border-radius:13px;font-size:13px;font-weight:700;border:1px solid #ffffffaa;box-shadow:0 4px 14px #0b263a44}
+#mhBtns #battleViewBtn{background:#0f2f3ad9;color:#d9f2ff;border-color:#ffffff4d}
+#mhBtns #mhChatBtn{background:#0f2f3ad9;color:#d9f2ff;border-color:#ffffff4d}
+#mhBtns #battleViewBtn:hover,#mhBtns #mhChatBtn:hover{background:#16404ff2}
+#mhBtns #leaveMatch{position:static;background:#fff5ec;color:#7c2019;border:1px solid #ffd3c2}
+#mhBtns #leaveMatch:hover{background:#ffe7da}
+
+/* 名单行（Battle.js 使用 .rrow） */
+#mhRosters .rrow{display:flex;align-items:center;gap:8px;background:#0d2130c9;border:1px solid #ffffff1f;border-radius:10px;padding:4px 10px;font-size:12px;color:#e8f3f8;white-space:nowrap;max-width:210px;box-shadow:0 2px 8px #00142644}
+#mhRoster0 .rrow{border-left:3px solid #ee6255}
+#mhRoster1 .rrow{border-right:3px solid #5c95f2}
+#mhRosters .rrow b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#mhRosters .rrow span{color:#ffd77a;font-variant-numeric:tabular-nums;font-size:11px;margin-left:auto;padding-left:8px}
+#mhRosters .rrow.me{outline:1px solid #ffd77a99;background:#173650e6}
+#mhRosters .rrow.dead{opacity:.45}
+#mhRosters .rrow.offline{opacity:.32;text-decoration:line-through}
+#mhRosters .rrow.dead b:after{content:" · 倒地";font-size:10px;color:#ffb3a6;font-weight:500}
+
+/* 结算表（Battle.js 使用 .esrow） */
+#endStats{padding:0;background:#fff}
+.esrow{display:grid;grid-template-columns:1.7fr .8fr .7fr .7fr .8fr;gap:4px;align-items:center;padding:7px 11px;border-top:1px solid #e6ede8;font-size:13px;color:#1f3f49}
+.esrow span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+.esrow span:nth-child(2){text-align:center}
+.esrow.eshead{background:#e9f0ec;color:#3a5a62;font-weight:700;border-top:0;font-size:12px}
+.esrow.me{background:#fff3cf;font-weight:700}
+.esrow.off{opacity:.55}
+#endStats .fred{color:#c53c31;font-weight:700}
+#endStats .fblue{color:#2c63bd;font-weight:700}
+#endScore .fred{color:#d0453a}#endScore .fblue{color:#2f6bc9}
+#endScore i{font-style:normal;color:#6d868c;padding:0 10px;font-weight:600}
+
+/* 第一人称持枪时准星更细、换弹变淡 */
+#crosshair.reloading{opacity:.45}
+#crosshair.rocket{width:36px;height:36px;margin:-18px 0 0 -18px}
+#crosshair.rocket i{background:#ffd36a}
+#crosshair.rocket i:nth-child(1){left:17px;height:10px}#crosshair.rocket i:nth-child(2){left:17px;height:10px}
+#crosshair.rocket i:nth-child(3){top:17px;width:10px}#crosshair.rocket i:nth-child(4){top:17px;width:10px}
+#crosshair.rocket:after{left:17px;top:17px}
+#weaponBar.dead{opacity:.72}
+#weaponBar.rocket{border-color:#ffcf7a66;box-shadow:0 4px 18px #7a3a1c80}
+#weaponBar.rocket #weaponName{color:#ffd08a}
+#weaponBar #weaponFire{background:#c4472f;min-width:58px;font-weight:800;letter-spacing:.06em}
+#weaponBar #weaponFire:disabled,#weaponBar #weaponSwitch:disabled{opacity:.45;cursor:not-allowed}
+#weaponBar #weaponFire.pressed{background:#ff7048;transform:scale(.96)}
+
+/* 对局内 HUD 布局修正：保留小地图，隐藏联机/漫游按钮 */
+body.in-match #miniwrap{display:flex!important;opacity:.94;top:auto;bottom:var(--pad);left:var(--pad)}
+#toast{top:calc(var(--pad) + 144px)}
+@media(max-width:790px),(max-height:560px){#toast{top:132px}}
+body.in-match .right,body.in-match .tools,body.in-match .tl{display:none!important}
+body.in-match #chatBtn{display:none!important}
+body.in-match #statusBar{top:auto;bottom:calc(var(--pad) + 66px)}
+body.in-match #weaponBar{right:var(--pad);bottom:calc(var(--pad) + 12px)}
+body.in-match #toast{top:100px}
+body.in-match #destroyList,body.in-match #queueBar{display:none!important}
+.skyView #statusBar{display:none!important}
+#killFeed{top:92px;left:50%;right:auto;transform:translateX(-50%);align-items:center;max-width:42vw;gap:4px}
+.kf i{font-style:normal;color:#ffb49f;padding:0 6px;font-size:11px;letter-spacing:.02em}
+.kf .fred{color:#ff8072}.kf .fblue{color:#7fb2ff}
+#mhRosters{top:88px}
+
+/* 移动端 */
+@media(max-width:790px),(max-height:560px){
+  .battleHero{grid-template-columns:1fr;gap:10px}
+  .battleHero h2{font-size:18px}
+  .battleHero p{font-size:12px;margin-bottom:8px}
+  .battleModes{grid-template-columns:1fr;gap:8px}
+  .bmode{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"tag title btn" "tag info btn" "tag queue btn";align-items:center;column-gap:12px;row-gap:2px;padding:10px 12px}
+  .bmode .bmtag{position:static;grid-area:tag;font-size:17px;padding:5px 9px}
+  .bmode b{grid-area:title;font-size:15px;align-self:end}
+  .bmode i{grid-area:info;padding-right:0;font-size:11px;align-self:start}
+  .bmode em{grid-area:queue;margin:0;align-self:start;font-size:11px}
+  .bmode .bmbtn{grid-area:btn;width:auto;margin:0;padding:9px 12px;white-space:nowrap}
+  .onlineBattleQuick{flex-wrap:wrap}
+  body.in-match #miniwrap{display:flex!important;top:62px;bottom:auto;left:10px;width:92px}
+  body.in-match #mini{width:90px;height:90px;border-width:3px}
+  body.in-match #coords{font-size:9px;padding:1px 6px}
+  body.in-match #mhRosters{display:none!important}
+  body.in-match #statusBar{top:54px;bottom:auto}
+  body.in-match #statusBar #healthBox{padding:3px 8px;font-size:11px;gap:5px}
+  body.in-match #healthTrack{width:84px;height:7px}
+  body.in-match #mhTop{top:6px;gap:3px}
+  body.in-match .mhTeam{min-width:0;padding:4px 8px;font-size:11px;gap:4px;border-radius:11px;white-space:nowrap}
+  body.in-match .mhTeam span{letter-spacing:0;white-space:nowrap}
+  body.in-match .mhTeam b{font-size:19px}
+  body.in-match .mhMid{min-width:0;padding:3px 9px;border-radius:11px;white-space:nowrap}
+  body.in-match #mhTimer{font-size:16px}
+  body.in-match #mhMode,body.in-match #mhTarget{font-size:8.5px;letter-spacing:0;white-space:nowrap}
+  body.in-match #mhBtns{top:auto;bottom:170px;right:10px;flex-direction:column;align-items:flex-end;gap:6px}
+  body.in-match #mhBtns .frost{height:34px;min-height:34px;padding:0 11px;font-size:12px;border-radius:11px}
+  body.in-match #killFeed{top:88px;left:auto;right:8px;transform:none;align-items:flex-end;max-width:58vw}
+  body.in-match #toast{top:84px}
+  body.in-match #weaponBar{right:10px;bottom:108px;padding:5px 6px 5px 10px;gap:5px}
+  body.in-match #weaponBar .winfo{min-width:52px}
+  body.in-match #weaponBar .winfo b{font-size:12px}
+  body.in-match #weaponBar .winfo span{font-size:10.5px}
+  body.in-match #weaponBar button{padding:8px 9px;font-size:11.5px}
+  body.in-match #weaponBar #weaponFire{min-width:54px;padding:9px 10px}
+}
+@media(max-width:790px),(max-height:560px) and (min-width:0){
+  #battlePanel{padding:17px}
+  .battleRules{font-size:11px;padding:8px 10px}
+}
+@media(max-height:560px) and (min-width:791px){
+  body.in-match #mhRosters{top:76px}
+  #battlePanel{padding:16px}
+  .battleHero{margin-bottom:8px}
+  .bmode{padding:9px 12px}
+}
+
+/* ================= v3：玩家称号、NPC 信息牌、人物设置面板 ================= */
+.rtag .rtitle{font-size:10px;font-weight:700;color:#123a48;background:#ffe08a;border-radius:8px;padding:1px 7px;line-height:1.35;box-shadow:0 1px 3px #0003;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.rtag.foe .rtitle{background:#ffd9c9;color:#6b1f14}
+.rtag.mate .rtitle{background:#d9ecff;color:#123a63}
+
+#npcLayer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.ntag{position:absolute;left:0;top:0;display:none;flex-direction:column;align-items:center;gap:2px;pointer-events:none;white-space:nowrap;font-size:11px;font-weight:700;color:#fff;line-height:1.25;will-change:transform}
+.ntag>b{background:#12303be0;border:1px solid #ffffff3d;border-radius:9px;padding:1.5px 8px;color:#eaf6ff;font-weight:600;text-shadow:0 1px 2px #0008;box-shadow:0 2px 6px #0004}
+.ntag.student>b{background:#14323bd0;color:#e8f6fa}
+.ntag.guard>b{background:#173f63e6;border-color:#a9d3ff66;color:#f0f8ff}
+.ntag.warn>b{background:#5e1d1de8;border-color:#ffb0a066;color:#ffe6df}
+.ntag .nhp{display:none;width:52px;height:4px;border-radius:3px;background:#00000099;overflow:hidden;border:1px solid #ffffff33;margin-top:1px}
+.ntag .nhp b{display:block;height:100%;width:100%;background:#62dd7e;transform-origin:0 50%}
+.ntag .nhp.low b{background:#ff6a5c}
+
+#charBox{margin-top:16px;padding-top:13px;border-top:1px solid #dfe9e3}
+#charBox h3{margin:0 0 8px;font-size:15px;color:#0f4a44;letter-spacing:.02em}
+#charBox label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#4d676d;margin:7px 0}
+#charBox input:not([type=checkbox]){font:inherit;font-size:13px;border:1px solid #cddbd5;border-radius:10px;padding:8px 10px;background:#fbfdfb;color:#183947;outline:none;width:100%;min-width:0;user-select:text;-webkit-user-select:text}
+#charBox input:focus{border-color:#178270;box-shadow:0 0 0 3px #17827022}
+#charBox .charChecks{display:flex;flex-direction:column;gap:3px;margin:8px 0}
+#charBox label.chk{flex-direction:row;align-items:center;gap:7px;margin:0;font-size:12.5px;color:#33555c;cursor:pointer}
+#charBox label.chk input{width:16px;height:16px;accent-color:#0b7a6a;flex-shrink:0}
+#charBox .row{margin:8px 0 4px}
+#charBox #charSave{border-radius:11px;padding:9px 14px;font-size:13px;background:#0b7a6a;color:#fff}
+#charBox #charSave:hover{background:#0f8f7c}
+.keyhints{line-height:2}
+.keyhints kbd{margin-right:2px}
+
+/* ================= 毕业班级相册 ================= */
+#showStart{display:none!important}
+#classPanel{width:min(1000px,97vw)}
+#classGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;max-height:62dvh;overflow:auto;padding:2px 2px 6px}
+.classCard{display:flex;flex-direction:column;gap:0;padding:0;border-radius:14px;overflow:hidden;background:#eef3f0;border:1px solid #d9e5df;white-space:normal;text-align:center;transition:transform .15s,box-shadow .15s,border-color .15s;cursor:pointer}
+.classCard:hover{transform:translateY(-2px);box-shadow:0 8px 20px #173a4a2e;border-color:#7fb8aa}
+.classCard img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#20342f}
+.classCard b{display:block;padding:7px 6px 8px;font-size:13.5px;color:#12424f;letter-spacing:.03em;background:#fff}
+.classCard:hover b{color:#b33a23}
+@media(max-width:790px),(max-height:560px){
+  #classGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:58dvh}
+  .classCard b{font-size:12px;padding:5px 4px 6px}
+  .tools{gap:4px}
+  .tools .tool,.tools .circle{height:36px;min-height:36px;width:36px;min-width:36px}
+  .tools .battle-tool{min-width:40px;padding:0 8px}
+  .tools #online{width:36px;padding:0}
+}
+@media(max-width:430px){ #classGrid{grid-template-columns:repeat(2,minmax(0,1fr))} }

@@ -1,0 +1,5 @@
+# Caddy 反向代理：自动申请 HTTPS 证书，并透明转发 WebSocket (/ws)
+{$SITE_DOMAIN:your.domain.com} {
+	encode zstd gzip
+	reverse_proxy campus:8080
+}

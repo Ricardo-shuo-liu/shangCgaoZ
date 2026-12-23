@@ -1,0 +1,14 @@
+# 编译备份与临时产物
+*.bak
+*.exe.bak
+*.pyc
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db
+
+# 浏览器 / 调试临时目录
+chrome-profile*/
+chrome_profile*/
+publish/
+.wbapp_*.genie

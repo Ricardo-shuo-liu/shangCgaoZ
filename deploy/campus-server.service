@@ -1,0 +1,20 @@
+[Unit]
+Description=商城高中圆梦楼 校园联机/对战服务 (C++17)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/shanggao-campus
+ExecStart=/opt/shanggao-campus/server/campus_server --host 127.0.0.1 --port 8080 --web /opt/shanggao-campus/client --shared /opt/shanggao-campus/shared
+Restart=always
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

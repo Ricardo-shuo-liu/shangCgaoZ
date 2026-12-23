@@ -1,0 +1,64 @@
+<div id="downOverlay" hidden><div class="downCard"><b>你被制服了</b><span>正在送回校门…</span></div></div>
+<div id="matchHud" hidden>
+ <div id="mhTop">
+  <div class="mhTeam red"><span>红队</span><b id="mhScore0">0</b></div>
+  <div class="mhMid"><div id="mhMode">1v1 对战</div><div id="mhTimer">04:00</div><div id="mhTarget">目标 8 击杀</div></div>
+  <div class="mhTeam blue"><b id="mhScore1">0</b><span>蓝队</span></div>
+ </div>
+ <div id="mhRosters"><div id="mhRoster0"></div><div id="mhRoster1"></div></div>
+ <button id="leaveMatch" class="frost">退出对战</button>
+ <div id="killFeed"></div>
+ <div id="matchCountdown" hidden></div>
+ <div id="respawnOverlay" hidden><b>你被击败了</b><span id="respawnText">3 秒后重生</span></div>
+ <div id="matchEndOverlay" hidden><div class="endCard"><h2 id="endTitle">胜利</h2><div id="endScore">0 : 0</div><p id="endReason"></p><div id="endStats"></div><button id="endBack" class="primary">返回校园</button></div></div>
+</div>
+<div id="chatPanel" hidden>
+ <header><b>聊天</b><span id="chatConn">未连接</span><button id="chatClose" aria-label="关闭聊天">×</button></header>
+ <div id="chatTabs"><button data-ch="world" class="sel">大厅</button><button data-ch="near">附近</button><button data-ch="temp">临时对话</button></div>
+ <div id="chatTempBar" hidden></div>
+ <div id="chatMessages"></div>
+ <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="100" placeholder="说点什么…（Enter 发送）"><button type="submit">发送</button></form>
+</div>
+<div id="b11PhotoModal" class="modal" hidden><div class="panel" id="b11PhotoPanel">
+ <header data-icon="camera"><span id="b11PhotoTitle">毕业合影</span><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <img id="b11PhotoLarge" alt="班级毕业师生合影">
+ <p class="b11cap" id="b11PhotoCap">班级毕业师生合影</p>
+ <p class="small">这张合照挂在教室后墙。点击照片可放大查看；按 Esc 或点击空白处关闭。</p>
+</div></div>
+<div id="floorModal" class="modal" hidden><div class="panel" id="floorPanel">
+ <header data-icon="air">圆梦楼电梯 <small>选择楼层</small><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <div id="floorButtons"></div>
+</div></div>
+<div id="onlineModal" class="modal" hidden><div class="panel" id="onlinePanel">
+ <header data-icon="online">联机大厅 <small>公网联机 · 匹配对战 · 临时对话</small><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <div class="onlineGrid">
+  <section class="card">
+   <h3>连接服务器</h3>
+   <div class="connRow"><span id="connDot" class="dot"></span><b id="connState">未连接</b><span id="connOnline"></span></div>
+   <label>服务器地址<input id="serverAddr" placeholder="例如 127.0.0.1:8080 或 wss://你的域名/ws" autocomplete="off"></label>
+   <label>我的昵称<input id="playerName" maxlength="12" placeholder="输入昵称" autocomplete="off"></label>
+   <div class="row"><button id="connectBtn" class="primary">连接</button><button id="disconnectBtn" class="option" hidden>断开</button></div>
+   <p class="small" id="connHint">通过本项目的 C 后端打开页面时会自动连接；本地双击 index.html 时请填写服务器地址（如 127.0.0.1:8080）。</p>
+  </section>
+  <section class="card">
+   <h3>匹配对战</h3>
+   <div class="queueCards">
+    <div class="queueCard"><b>1v1</b><span>单挑 · 先取 8 杀</span><em id="q1Count">排队 0/2</em><button class="primary qbtn" data-mode="1">开始匹配</button></div>
+    <div class="queueCard"><b>3v3</b><span>小队 · 先取 20 杀</span><em id="q3Count">排队 0/6</em><button class="primary qbtn" data-mode="3">开始匹配</button></div>
+    <div class="queueCard"><b>5v5</b><span>班级大战 · 先取 35 杀</span><em id="q5Count">排队 0/10</em><button class="primary qbtn" data-mode="5">开始匹配</button></div>
+   </div>
+   <div id="queueStatus" hidden></div>
+   <p class="small">匹配成功后进入独立对战局：红蓝两队在专属竞技场用步枪和火箭筒对决，阵亡 3 秒后重生。</p>
+  </section>
+  <section class="card">
+   <h3>在线玩家 <span id="onlineCount" class="pill">0</span></h3>
+   <div id="onlinePlayers" class="playerList"><p class="small">尚未连接</p></div>
+  </section>
+  <section class="card">
+   <h3>临时对话 <span class="pill">10 分钟无活动自动解散</span></h3>
+   <div class="row tempCreateRow"><input id="tempTitle" maxlength="16" placeholder="给临时对话起个名字（可选）" autocomplete="off"><button id="tempCreate" class="primary">创建</button></div>
+   <div id="tempRooms" class="tempList"><p class="small">暂无进行中的临时对话</p></div>
+  </section>
+ </div>
+ <p class="small">快捷键：<kbd>F</kbd> 开火 · <kbd>Q</kbd> 切换武器 · <kbd>1</kbd> 步枪 · <kbd>2</kbd> 火箭筒 · <kbd>T</kbd> 聊天 · <kbd>H</kbd> 帮助。建筑被火箭筒炸毁后会在设定时间（默认 60 秒）自动复原。</p>
+</div></div>

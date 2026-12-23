@@ -1,0 +1,41 @@
+name: shanggao-campus
+# 商城高中 · 圆梦楼 校园联机/对战服务
+#   docker compose up -d --build                 # 直接暴露 8080 端口（http://服务器IP:8080）
+#   SITE_DOMAIN=game.example.com docker compose --profile https up -d --build   # 自动 HTTPS（Caddy + 80/443）
+services:
+  campus:
+    build:
+      context: .
+      args:
+        # 国内网络可取消下一行注释使用镜像源拉取基础镜像
+        # REGISTRY: docker.m.daocloud.io/library
+        REGISTRY: ${DOCKER_REGISTRY:-docker.io/library}
+    image: shanggao-campus:latest
+    container_name: shanggao-campus
+    restart: unless-stopped
+    ports:
+      - "${CAMPUS_PORT:-8080}:8080"
+    environment:
+      - TZ=Asia/Shanghai
+    # 如需临时调整建筑修复秒数，可改为：
+    # command: ["/app/server/campus_server","--port","8080","--web","/app/client","--shared","/app/shared","--repair","10"]
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: shanggao-campus-caddy
+    restart: unless-stopped
+    profiles: ["https"]
+    depends_on:
+      - campus
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - SITE_DOMAIN=${SITE_DOMAIN:-your.domain.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:

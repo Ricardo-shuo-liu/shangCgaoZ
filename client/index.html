@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>商城高中 · 滨河路本部 | 3D 校园漫游 · 联机对战</title>
+
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/extra.css">
+<link rel="stylesheet" href="css/battle.css">
+</head>
+<body class="mobile">
+<div id="sceneWindow"><canvas id="game" tabindex="0"></canvas></div>
+<div id="hud">
+<div class="tl frost"><div class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="24" cy="10" r="3" stroke="none" fill="#ffcd70"/><path d="M4 23 14 10l7 9 5-4 10 8M4 26Q14 25 20 31Q26 25 36 26M5 30Q14 30 20 34Q26 30 35 30M10 21l5-6 5 8 5-4 4 3"/></svg></div>
+<div><h1>商城高中</h1><div class="sub">滨河路本部<i></i><strong id="area">校门口</strong></div></div></div>
+<div class="tools">
+<button class="tool battle-tool" id="battleBtn" data-icon="battle" title="校园对战大厅 (K)" aria-label="校园对战"><span>对战</span></button>
+<button class="tool frost" id="classBtn" data-icon="book" title="毕业班级相册 (C)" aria-label="毕业班级"><span>班级</span></button>
+<button class="tool frost" id="online" data-icon="online" title="联机大厅" aria-label="联机"><span class="connDotMini"></span><span>联机</span></button>
+<button class="tool frost" id="time" title="切换晴日、晚霞和夜晚"><span id="timeIcon"></span><span id="timeName"></span></button>
+<button class="tool frost" id="air" data-icon="air" title="航拍全景 / 回到地面 (G)" aria-label="航拍全景" aria-pressed="false"><span id="airTitle">航拍</span></button>
+<button class="tool frost" id="mapBtn" data-icon="map" title="校园地图 (M)" aria-label="校园地图"><span>地图</span></button>
+<button class="tool frost" id="avatar" data-icon="person" title="导入照片和设置角色" aria-label="角色"><span>角色</span></button>
+<button class="circle frost" id="sound" title="打开声音" aria-label="环境声"></button>
+<button class="circle frost" id="settingsBtn" data-icon="settings" title="画质与操作设置" aria-label="设置"></button>
+<button class="circle frost" id="fullscreen" data-icon="expand" title="全屏" aria-label="全屏"></button>
+<button class="circle frost" id="help" data-icon="help" title="操作说明 (H)" aria-label="操作说明"></button></div>
+<div id="miniwrap"><button id="mini" title="打开地图" aria-label="打开校园地图"><canvas width="360" height="360" id="radar"></canvas></button><div id="coords" data-icon="run"><span id="meter">0 米</span></div></div>
+<div id="tourBar" hidden><span id="tourNext"></span><button id="tourEnd" aria-label="结束自动跑">结束</button><i id="tourLine"></i></div>
+<div id="guardTip" hidden><strong>保安</strong><span id="guardText"></span></div>
+<div id="ymPin" hidden aria-hidden="true">圆梦楼</div>
+<div id="flightBar" class="frost"><button id="resetAir" data-icon="rotate">初始角度</button><span>拖动环顾　双指缩放</span><button id="land">回到地面</button></div>
+<div id="control"></div><div id="laps" hidden><span id="lapCount">0 圈</span><span id="lapClock">0:00.0</span><div id="rail"><div id="lapBar"></div></div></div>
+<div class="right"><div class="rightline"><button class="circle frost" id="chatBtn" data-icon="chat" title="聊天与临时对话 (T)" aria-label="聊天"><span class="badgeN"></span></button>
+<button class="circle frost" id="take" data-icon="camera" title="保存照片 (P)" aria-label="保存照片"></button><button class="circle frost" id="view" data-icon="rotate" title="切换跟随、正面或第一视角 (V)" aria-label="切换视角"></button></div>
+<button id="ride" data-icon="cart" title="在身边停车或上车 (E)"><span id="rideLabel">呼叫校园车</span></button></div>
+<div id="actbox" hidden><button id="action"><kbd>E</kbd> 上车</button></div>
+<div id="joystick"><div id="knob"></div></div>
+<div id="touchActions"><button id="sprint" data-icon="run"><span id="sprintTxt">加速</span></button><button id="jump" data-icon="jump"><span id="jumpTxt">跳跃</span></button></div>
+<div id="tagLayer"></div><div id="bubbleLayer"></div>
+<div id="statusBar"><div id="wantedBox"><span class="lbl">通缉</span><span id="wantedStars"></span></div><div id="healthBox"><span class="lbl">生命</span><i id="healthTrack"><b id="healthFill"></b></i><span id="healthTxt">100</span></div></div>
+<div id="destroyList"></div>
+<div id="queueBar" hidden></div>
+<div id="weaponBar" hidden><div class="winfo"><b id="weaponName">空手</b><span id="weaponAmmo">按 2 取出火箭筒</span></div><button id="weaponSwitch" title="切换武器 (Q)">切枪 Q</button><button id="weaponFire" title="开火 (F)">开火 F</button></div>
+<div id="crosshair" hidden><i></i><i></i><i></i><i></i></div>
+<div id="hitmarker" hidden></div>
+<div id="damageFlash"></div>
+<div id="cineshade" aria-hidden="true"></div>
+<div id="toast" role="status"></div></div>
+
+
+<div id="mapModal" class="modal" hidden><div class="panel"><header data-icon="map">校园地图 <small id="smallhead">河南信阳 · 滨河路本部</small><button class="close" data-icon="close" aria-label="关闭"></button></header>
+<div class="split"><canvas id="mapBig" width="1226" height="1888"></canvas><div><button class="routeStart" id="tourStart" data-icon="run"><span id="tourLabel">沿三色线跑到后操场</span> <kbd>R</kbd></button><h3>点地点直接到达</h3><div id="places"></div>
+<p>选「圆梦楼走廊 / 电梯」直达二楼走廊，或点「班级」相册进入任意班级教室。</p></div></div></div></div>
+<div id="roleModal" class="modal" hidden><div id="avatarPanel" class="panel"><header data-icon="person">我的角色<button class="close" data-icon="close" aria-label="关闭"></button></header>
+<div class="split"><div><canvas width="504" height="684" id="preview"></canvas><p style="text-align:center">左右拖动，旋转查看</p><div class="row"><button class="option" id="shortHair">男生</button><button class="option" id="ponyHair">女生</button></div></div>
+<div><h3>用我的照片</h3><p>选择一张清晰的正面照。拖动、缩放照片，让眼睛和嘴巴对齐参考线。</p>
+<canvas id="crop" width="440" height="440"></canvas><input id="zoom" type="range" min=".8" max="6" step=".01" value="1.85" aria-label="缩放照片" disabled>
+<input type="file" accept="image/*" hidden id="upload"><div class="row"><button id="choose" class="option" data-icon="upload">选择照片</button><button id="clear" class="option">恢复默认脸</button></div>
+<p class="small">照片仅在手机中处理。应用只保留裁剪后的头像和发型，可随时恢复默认脸。</p><button id="save" class="primary stretch">保存并回到校园</button></div>
+</div></div></div>
+<div id="photoModal" class="modal" hidden>
+ <div class="panel" id="photoPanel" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+  <header data-icon="camera"><span id="photoTitle">校园留影</span><button class="close" data-icon="close" aria-label="关闭"></button></header>
+  <div id="photoBody">
+   <img id="photoPreview" alt="刚拍下的校园画面">
+   <div>
+    <p id="photoHint">可长按照片存储图像。</p>
+    <div id="photoActions"><button class="primary" id="photoShare">分享照片</button><a id="photoDownload" download>存到文件</a></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div id="helpModal" class="modal" hidden><div class="panel" id="helpPanel"><header data-icon="help">漫游指南<button class="close" data-icon="close" aria-label="关闭"></button></header>
+<div class="list"><span>跑动和转向</span><b>左手推摇杆，右手拖画面</b></div>
+<div class="list"><span>加速和跳跃</span><b>按住加速，轻点跳跃</b></div>
+<div class="list"><span>拉近和拉远</span><b>双指开合</b></div>
+<div class="list"><span>开校园车</span><b>叫车后点上车，用摇杆驾驶</b></div>
+<div class="list"><span>拍照和换视角</span><b>点右侧相机和旋转图标</b></div>
+<div class="list"><span>一键跑到后操场</span><b>打开地图，点绿色按钮</b></div>
+<p>33 个毕业班级各有独立教室，走廊贯通，两端电梯换层，教室内按 E 看毕业合影。卡顿时可切到流畅画质。</p><div class="row"><button class="option" id="helpSound">打开声音</button><button class="option" id="home">回到校门</button><button class="option" id="perf">画质 · 自动</button></div><p id="offlineState" hidden></p><p id="homeHelp" hidden></p><p class="guidefoot">商城高中 · 滨河路本部　2.0</p>
+</div></div>
+<div id="downOverlay" hidden><div class="downCard"><b>你被制服了</b><span>正在送回校门…</span></div></div>
+
+<div id="battleModal" class="modal" hidden><div class="panel" id="battlePanel">
+ <header data-icon="battle">校园对战大厅 <small>真实校园地图 · 红蓝对抗</small><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <div class="battleHero">
+  <div>
+   <h2>校园对战 · <span id="battleZoneName">中央教学区</span></h2>
+   <p>匹配后进入独立对局，在真实校园的中央教学区红蓝对抗，利用教学楼和树木作掩体；阵亡 3 秒后在己方出生点重生，先到目标击杀数或比分领先获胜。</p>
+   <div class="battleConnLine"><span id="battleConnDot" class="dot"></span><b id="battleConnText">未连接服务器</b><button id="battleConnectBtn" class="option">去连接服务器</button></div>
+  </div>
+  <div class="battleRules">
+   <span>战区</span><b>中央教学区</b>
+   <span>红队</span><b>林荫道南侧 · 面朝北</b>
+   <span>蓝队</span><b>图书馆北广场 · 面朝南</b>
+   <span>武器</span><b>步枪 · 火箭筒</b>
+  </div>
+ </div>
+ <div class="battleModes">
+  <button class="bmode" data-mode="1"><span class="bmtag">1v1</span><b>单挑</b><i>2 人 · 先取 8 杀 · 4 分钟</i><em id="bq1">排队 0 / 2</em><span class="bmbtn">开始匹配</span></button>
+  <button class="bmode" data-mode="3"><span class="bmtag">3v3</span><b>小队战</b><i>6 人 · 先取 20 杀 · 6 分钟</i><em id="bq3">排队 0 / 6</em><span class="bmbtn">开始匹配</span></button>
+  <button class="bmode" data-mode="5"><span class="bmtag">5v5</span><b>班级大战</b><i>10 人 · 先取 35 杀 · 8 分钟</i><em id="bq5">排队 0 / 10</em><span class="bmbtn">开始匹配</span></button>
+ </div>
+ <div id="battleQueueStatus" hidden></div>
+ <p class="small keyhints">操作：<kbd>移动鼠标</kbd> 视角（点画面锁定，<kbd>Esc</kbd> 解锁） <kbd>鼠标左键</kbd> 开火 <kbd>1</kbd> 步枪 <kbd>2</kbd> 火箭筒 <kbd>Q</kbd> 切换 <kbd>R</kbd> 换弹 <kbd>V</kbd> 视角 <kbd>T</kbd> 聊天</p>
+</div></div>
+
+<div id="matchHud" hidden>
+ <div id="mhTop">
+  <div class="mhTeam red"><span>红队</span><b id="mhScore0">0</b></div>
+  <div class="mhMid"><div id="mhMode">1v1 · 校园对战</div><div id="mhTimer">04:00</div><div id="mhTarget">先取 8 杀 · 中央教学区</div></div>
+  <div class="mhTeam blue"><b id="mhScore1">0</b><span>蓝队</span></div>
+ </div>
+ <div id="mhRosters"><div id="mhRoster0"></div><div id="mhRoster1"></div></div>
+ <div id="mhBtns"><button id="battleViewBtn" class="frost" title="切换视角 (V)">视角 V</button><button id="leaveMatch" class="frost">退出对战</button></div>
+ <div id="killFeed"></div>
+ <div id="matchCountdown" hidden></div>
+ <div id="respawnOverlay" hidden><b>你被击倒了</b><span id="respawnText">3 秒后重生</span></div>
+ <div id="matchEndOverlay" hidden><div class="endCard"><h2 id="endTitle">胜利</h2><div id="endScore">0 : 0</div><p id="endReason"></p><div id="endStats"></div><button id="endBack" class="primary">返回校园</button></div></div>
+</div>
+
+<div id="chatPanel" hidden>
+ <header><b>聊天</b><span id="chatConn">未连接</span><button id="chatClose" aria-label="关闭聊天">×</button></header>
+ <div id="chatTabs"><button data-ch="world" class="sel">大厅</button><button data-ch="near">附近</button><button data-ch="temp">临时对话</button></div>
+ <div id="chatTempBar" hidden></div>
+ <div id="chatMessages"></div>
+ <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="100" placeholder="说点什么…（Enter 发送）"><button type="submit">发送</button></form>
+</div>
+
+<div id="b11PhotoModal" class="modal" hidden><div class="panel" id="b11PhotoPanel">
+ <header data-icon="camera"><span id="b11PhotoTitle">B11班 · 毕业合影</span><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <img id="b11PhotoLarge" alt="商城高中2024届高三B(11)班毕业师生合影">
+ <p class="b11cap" id="b11PhotoCap">B11班 · 毕业师生合影</p>
+ <p class="small">点击照片可放大 · 按 Esc 关闭</p>
+</div></div>
+
+<div id="onlineModal" class="modal" hidden><div class="panel" id="onlinePanel">
+ <header data-icon="online">联机大厅 <small>联机 · 聊天 · 临时对话</small><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <div class="onlineGrid">
+  <section class="card">
+   <h3>连接服务器</h3>
+   <div class="connRow"><span id="connDot" class="dot"></span><b id="connState">未连接</b><span id="connOnline"></span></div>
+   <label>服务器地址<input id="serverAddr" placeholder="例如 127.0.0.1:8080 或 wss://你的域名/ws" autocomplete="off"></label>
+   <label>我的昵称<input id="playerName" maxlength="12" placeholder="输入昵称" autocomplete="off"></label>
+   <div class="row"><button id="connectBtn" class="primary">连接</button><button id="disconnectBtn" class="option" hidden>断开</button></div>
+   <p class="small" id="connHint">通过服务器打开页面会自动连接；离线打开时在这里填写服务器地址即可。</p>
+  </section>
+  <section class="card">
+   <h3>在线玩家 <span id="onlineCount" class="pill">0</span></h3>
+   <div id="onlinePlayers" class="playerList"><p class="small">尚未连接</p></div>
+   <div class="onlineBattleQuick">
+    <div><b>校园对战</b><span id="onlineBattleSub">1v1 / 3v3 / 5v5 · 在真实校园中开打</span></div>
+    <button id="onlineOpenBattle" class="primary">打开对战大厅</button>
+   </div>
+  </section>
+  <section class="card onlineCardWide">
+   <h3>临时对话 <span class="pill">10 分钟无活动自动解散</span></h3>
+   <div class="row tempCreateRow"><input id="tempTitle" maxlength="16" placeholder="给临时对话起个名字（可选）" autocomplete="off"><button id="tempCreate" class="primary">创建</button></div>
+   <div id="tempRooms" class="tempList"><p class="small">暂无进行中的临时对话</p></div>
+  </section>
+ </div>
+ <p class="small keyhints"><kbd>K</kbd> 对战 <kbd>T</kbd> 聊天 <kbd>2</kbd> 火箭筒 <kbd>1</kbd> 步枪 <kbd>F</kbd> 开火 <kbd>V</kbd> 视角 · 建筑局部受损约 10 秒自动修复</p>
+</div></div>
+
+<div id="classModal" class="modal" hidden><div class="panel" id="classPanel">
+ <header data-icon="book"><span>毕业班级</span> <small id="classSub">点击进入教室</small><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <div id="classGrid"></div>
+ <p class="small" style="text-align:center;margin:10px 0 0">33 个班级 · 点击进入教室</p>
+</div></div>
+
+<div id="floorModal" class="modal" hidden><div class="panel" id="floorPanel">
+ <header data-icon="air">圆梦楼电梯 <small>选择楼层</small><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <div id="floorButtons"></div>
+</div></div>
+
+<div id="settingsModal" class="modal" hidden><div class="panel" id="settingsPanel">
+ <header data-icon="settings">画面与操作 <small>画质 · 视角 · 灵敏度</small><button class="close" data-icon="close" aria-label="关闭"></button></header>
+ <div class="setRow"><label>画面质量</label><div id="qualitySeg" class="seg"></div></div>
+ <div class="setRow"><label for="setSens">鼠标灵敏度</label><div class="setCtrl"><input id="setSens" type="range" min="0.2" max="3" step="0.05"><output id="setSensVal">1.00x</output></div></div>
+ <div class="setRow"><label for="setFov">视野范围</label><div class="setCtrl"><input id="setFov" type="range" min="60" max="95" step="1"><output id="setFovVal">74°</output></div></div>
+ <div class="setRow"><label>反转垂直视角</label><button id="setInvert" class="option" type="button">关闭</button></div>
+ <p class="small">点画面锁定鼠标 · 移动转视角 · 左键开火 · Esc 解锁；手机端拖动转视角，武器栏开火。</p>
+</div></div>
+
+<div id="loading"><img alt="" src="data:image/png;base64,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"><b>商城高中</b><span id="loadtext">正在走进滨河路校区…</span></div>
+
+<script>window.addEventListener("error",function(){if(!window.ready){let label=document.getElementById("loadtext");if(label)label.textContent="3D 画面未启动。请用新版 Safari 打开，关闭其他占用内存的页面后重试。"}})</script>
+<script>window.B11_PHOTO_SRC="assets/classes/b11.jpg";</script>
+<script src="vendor/three.bundle.js"></script>
+<script src="js/config.js"></script>
+<script src="js/characters/Characters.js"></script>
+<script src="js/characters/NaiwaModels.js"></script>
+<script src="js/audio/Sfx.js"></script>
+<script src="js/classes.js"></script>
+<script src="js/classes/Classes.js"></script>
+<script src="js/legacy/01-world-data.js"></script>
+<script src="js/legacy/02-engine-core.js"></script>
+<script src="js/legacy/03-vegetation.js"></script>
+<script src="js/legacy/04-vehicles.js"></script>
+<script src="js/legacy/05-grounds.js"></script>
+<script src="js/legacy/06-garden.js"></script>
+<script src="js/legacy/07-facades.js"></script>
+<script src="js/legacy/08-displays.js"></script>
+<script src="js/legacy/09-yuanmeng-building.js"></script>
+<script src="js/legacy/10-classrooms.js"></script>
+<script src="js/legacy/11-buildings.js"></script>
+<script src="js/legacy/12-backdrop.js"></script>
+<script src="js/legacy/13-actors.js"></script>
+<script src="js/legacy/14-guard.js"></script>
+<script src="js/legacy/15-ui-controls.js"></script>
+<script src="js/legacy/16-visibility-water.js"></script>
+<script src="js/legacy/17-race-tour.js"></script>
+<script src="js/legacy/18-player-camera.js"></script>
+<script src="js/net/Net.js"></script>
+<script src="js/net/Remotes.js"></script>
+<script src="js/chat/Chat.js"></script>
+<script src="js/destruction/Destruction.js"></script>
+<script src="js/weapons/WeaponModels.js"></script>
+<script src="js/wanted/Wanted.js"></script>
+<script src="js/weapons/Combat.js"></script>
+<script src="js/battle/Battle.js"></script>
+<script src="js/ui/UI.js"></script>
+<script src="js/visual/Visual.js"></script>
+<script src="js/boot.js"></script>
+</body></html>
