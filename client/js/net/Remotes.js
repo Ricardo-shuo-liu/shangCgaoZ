@@ -13,6 +13,22 @@ Remotes.init = function () {
 
 Remotes.colorForId = function (id) { return this.colors[Math.abs(id | 0) % this.colors.length]; };
 
+/* 按对端上报的性别(fl 位 16)挂载与局内一致的玩家 GLB，避免联机时显示成通用程序化学生 */
+Remotes.applyModel = function (r) {
+  if (r && r.match) return;   // 对战模式保留红蓝队服，不换玩家日常模型
+  if (typeof BossModels === 'undefined' || !r || !r.rig) return;
+  const key = (r.fl & 16) ? 'playerFemale' : 'playerMale';
+  if (r._remoteModelKey === key) return;
+  r._remoteModelKey = key;
+  BossModels.loadGlb(key);
+  const tpl = BossModels.templates[key];
+  if (tpl) {
+    if (r.rig.naiwa) r.rig.clearNaiwa(false);
+    r.rig.setNaiwa(tpl.clone(), key);
+    r.rig._modelHeight = 1.72;
+  } else if (r.rig.naiwa) r.rig.clearNaiwa();
+};
+
 Remotes.make = function (p, opts) {
   opts = opts || {};
   this.remove(p.id);
@@ -44,6 +60,7 @@ Remotes.make = function (p, opts) {
   rig.root.position.set(x, y, z); rig.root.rotation.y = -yw;
   this.map.set(p.id, r);
   if (isMatch && !r.alive) rig.root.visible = false;
+  this.applyModel(r);
   this.syncWeapon(r);
   return r;
 };
@@ -87,6 +104,7 @@ Remotes.addWorldPlayer = function (p) {
     if (p.ti !== undefined) { r.title = p.ti; r.titleEl.textContent = p.ti; r.titleEl.style.display = p.ti ? '' : 'none'; }
     if (p.x !== undefined) { r.tx = p.x; r.ty = p.y; r.tz = p.z; r.tyaw = p.yaw; }
     r.fl = p.fl || 0; r.w = p.w || 0; r.wp = p.wp || 0; r.lastSeen = Date.now();
+    this.applyModel(r);
   }
   this.recountOnline();
 };
@@ -95,6 +113,7 @@ Remotes.updateWorldSnapshot = function (p) {
   let r = this.map.get(p[0]);
   if (!r) r = this.make({ id: p[0], name: '同学' + p[0], x: p[1], y: p[2], z: p[3], yaw: p[4], fl: p[5], w: p[6], wp: p[7] }, {});
   r.tx = p[1]; r.ty = p[2]; r.tz = p[3]; r.tyaw = p[4]; r.fl = p[5]; r.w = p[6]; r.wp = p[7]; r.lastSeen = Date.now();
+  this.applyModel(r);
 };
 Remotes.showBubble = function (id, text, dur) {
   const r = this.map.get(id);

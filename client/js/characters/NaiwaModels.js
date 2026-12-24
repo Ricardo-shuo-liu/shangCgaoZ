@@ -1,14 +1,16 @@
 /* =====================================================================
- * 奶娃数字资产（naiwahub）本地 GLB：7 个角色随机用作校园 NPC 形象
- *  - 不依赖 GLTFLoader：轻量解析 GLB 2.0（POSITION / NORMAL / TEXCOORD_0 /
- *    COLOR_0、内嵌贴图、节点层级、emissive / unlit 材质），转成 Three.js 网格
- *  - 每个模型只解析一次，NPC 用 clone 共享几何与材质
+ * GLB 2.0 轻量解析器 + 学生 NPC 奶娃资产
+ *  - parse(): 解析 GLB 2.0（POSITION / NORMAL / TEXCOORD_0 / COLOR_0、
+ *    内嵌贴图、节点层级、emissive / unlit 材质）为 Three.js 网格
+ *  - 7 个奶娃资产统一到 1.5m、脚底贴地、整体挂载，pose() 走整体起伏与轻微侧摆
+ *  - load(): 本地 7 个 naiwahub 奶娃 GLB，供门卫保安 NPC 使用；
+ *    学生 crowd NPC 保持原校服骨骼，不被替换
  * ===================================================================== */
 'use strict';
 const NaiwaModels = {
   files: ['frog', 'little', 'egg', 'mouse', 'soy', 'bull', 'kangaroo'],
   base: 'assets/models/',
-  templates: [], ready: false, failed: 0, applied: 0
+  templates: [], byName: {}, ready: false, failed: 0, applied: 0
 };
 window.NaiwaModels = NaiwaModels;
 
@@ -43,7 +45,14 @@ NaiwaModels.parse = function (buf) {
     return out;
   };
   const imageTasks = [];
-  const textures = (json.textures || []).map(t => {
+  // 仅 baseColor / emissive 贴图是 sRGB；法线、金属度粗糙度贴图必须是线性空间
+  const srgbIdx = new Set();
+  for (const m of json.materials || []) {
+    const p = m.pbrMetallicRoughness || {};
+    if (p.baseColorTexture) srgbIdx.add(p.baseColorTexture.index);
+    if (m.emissiveTexture) srgbIdx.add(m.emissiveTexture.index);
+  }
+  const textures = (json.textures || []).map((t, ti) => {
     const img = json.images[t.source === undefined ? 0 : t.source];
     if (!img || img.bufferView === undefined) return null;
     const v = views[img.bufferView];
@@ -51,7 +60,7 @@ NaiwaModels.parse = function (buf) {
     const url = URL.createObjectURL(blob);
     const tex = new T.Texture();
     tex.flipY = false;                       // glTF UV 原点在左上
-    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    if (T.SRGBColorSpace) tex.colorSpace = srgbIdx.has(ti) ? T.SRGBColorSpace : T.NoColorSpace;
     tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
     imageTasks.push(new Promise(res => {
       const el = new Image();
@@ -118,46 +127,77 @@ NaiwaModels.parse = function (buf) {
   return { root, imageTasks };
 };
 
+/* 页面空闲后再拉取，避免影响首屏与角色 GLB 加载；加载完立即给学生 NPC 换装 */
 NaiwaModels.load = async function () {
-  await Promise.all(this.files.map(async name => {
-    try {
-      const r = await fetch(this.base + name + '.glb');
-      if (!r.ok) throw Error(r.status);
-      const parsed = this.parse(await r.arrayBuffer());
-      await Promise.all(parsed.imageTasks);
-      const g = parsed.root;
-      g.updateMatrixWorld(true);
-      const box = new T.Box3().setFromObject(g);
-      const h = Math.max(.001, box.max.y - box.min.y);
-      g.scale.multiplyScalar(1.5 / h);       // 统一到约 1.5 米高
-      g.updateMatrixWorld(true);
-      const b2 = new T.Box3().setFromObject(g);
-      g.position.y -= b2.min.y;              // 脚底贴地
-      g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
-      this.templates.push({ name, group: g });
-    } catch (e) { this.failed++; console.warn('NaiwaModels', name, e); }
-  }));
-  this.templates.sort((a, b) => this.files.indexOf(a.name) - this.files.indexOf(b.name));
+  this.files = ['frog', 'little', 'egg', 'mouse', 'soy', 'bull', 'kangaroo'];
+  // 低带宽公网下限制并发 3 并重试，避免单条连接超时导致整批模型缺失
+  const queue = this.files.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const name = queue.shift();
+      let ok = false;
+      for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+        try {
+          const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ac ? setTimeout(() => ac.abort(), 25000) : null;
+          const r = await fetch(this.base + name + '.glb', { cache: 'no-store', signal: ac ? ac.signal : undefined });
+          if (timer) clearTimeout(timer);
+          if (!r.ok) throw Error(r.status);
+          const parsed = this.parse(await r.arrayBuffer());
+          await Promise.all(parsed.imageTasks);
+          const g = parsed.root;
+          g.updateMatrixWorld(true);
+          const box = new T.Box3().setFromObject(g);
+          const h = Math.max(.001, box.max.y - box.min.y);
+          g.scale.multiplyScalar(1.5 / h);
+          g.updateMatrixWorld(true);
+          const b2 = new T.Box3().setFromObject(g);
+          g.position.y -= b2.min.y;
+          g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+          const tpl = { name, group: g };
+          this.templates.push(tpl);
+          this.byName[name] = tpl;
+          ok = true;
+        } catch (e) {
+          if (attempt === 2) { this.failed++; console.warn('NaiwaModels.load', name, e); }
+          else await new Promise(res => setTimeout(res, 400 * (attempt + 1)));
+        }
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
   this.ready = this.templates.length > 0;
-  this.applyCrowd();
-  setTimeout(() => this.applyCrowd(), 1500);   // 兜底：晚于脚本初始化的 NPC 也能换装
+  if (this.ready) this.applyCrowd();
+  return this.ready;
 };
 
 /* 随机取一个奶娃模型；clone 共享几何与材质，避免重复上传 GPU */
 NaiwaModels.random = function () {
   if (!this.templates.length) return null;
-  const t = this.templates[(Math.random() * this.templates.length) | 0];
-  return this.clone(t);
+  return this.clone(this.templates[(Math.random() * this.templates.length) | 0]);
 };
 NaiwaModels.clone = function (t) {
   const g = t.group.clone();
   g.scale.multiplyScalar(.9 + Math.random() * .2);
   return g;
 };
+NaiwaModels.attachByName = function (rig, name) {
+  const t = this.byName[name];
+  if (!t || !rig || typeof rig.setNaiwa !== 'function') return null;
+  rig.setNaiwa(this.clone(t), t.name);
+  this.applied++;
+  return t;
+};
+NaiwaModels.clear = function (rig, restoreSkin = true) {
+  if (!rig) return;
+  if (rig.naiwa && rig.root) rig.root.remove(rig.naiwa);
+  rig.naiwa = null; rig.naiwaName = '';
+  if (restoreSkin) for (const m of rig.skinMeshes || []) m.visible = true;
+};
 
-/* 给校园 NPC 换上随机奶娃形象：先用洗牌牌堆保证 7 个资产全部登场，之后纯随机 */
+/* 学生 NPC：7 种奶娃资产随机分配（洗牌牌堆保证 7 种全部登场） */
 NaiwaModels.applyCrowd = function () {
-  if (!this.ready || typeof crowd === 'undefined' || !crowd.length) return 0;
+  if (!this.ready || !this.templates.length || typeof crowd === 'undefined' || !crowd.length) return 0;
   const bag = this.templates.slice();
   for (let i = bag.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
   let n = 0;
@@ -177,9 +217,8 @@ NaiwaModels.stats = function () {
     used: typeof crowd === 'undefined' ? [] : [...new Set(crowd.filter(o => o.a && o.a.naiwaName).map(o => o.a.naiwaName))] };
 };
 
-/* 页面空闲后再拉取，避免影响首屏 */
 if (typeof window !== 'undefined') {
   const start = () => NaiwaModels.load().catch(e => console.warn('NaiwaModels.load', e));
-  if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 2500 });
-  else setTimeout(start, 1400);
+  if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 3500 });
+  else setTimeout(start, 2600);
 }

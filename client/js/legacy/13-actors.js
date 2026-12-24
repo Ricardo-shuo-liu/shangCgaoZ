@@ -186,7 +186,7 @@ for(const s of [-1,1]){
  }
 }
 parent=null;bake(root)
-// 收集烘焙后的学生外观网格，供奶娃 NPC 形象整体隐藏（保留骨骼与地面投影）
+// 收集烘焙后的程序化校服网格，供外部 GLB 模型隐藏（保留骨骼关节与地面投影）
 const skinMeshes=[];root.traverse(o=>{if(o.isMesh&&o!==shadow)skinMeshes.push(o)})
 const rig={root,body,head,arms,legs,facial,photo,pony,shadow,female,skinMeshes}
 rig.setFemale=function(v){
@@ -194,13 +194,17 @@ rig.setFemale=function(v){
  body.scale.x=v?.925:1;head.scale.setScalar(v?.965:1)
  hairM.visible=!v;hairF.visible=v;skirt.visible=v
 }
-// 换成本地奶娃数字资产：骨骼关节仍在，pose() 走简化摆动动画
+// 外部 GLB 资产：整体模型挂载，pose() 走整体起伏与轻微侧摆（不做关节拆分）
 rig.setNaiwa=function(m,name){
  if(this.naiwa)return
  for(const o of this.skinMeshes)o.visible=false
  this.naiwa=m;this.naiwaName=name||''
  m.rotation.y=PI                         // glTF 角色朝 +Z，校园人物朝 -Z
  this.root.add(m)
+}
+rig.clearNaiwa=function(restoreSkin=true){
+ if(this.naiwa){this.root.remove(this.naiwa);this.naiwa=null;this.naiwaName=''}
+ if(restoreSkin)for(const m of this.skinMeshes)m.visible=true
 }
 return rig
 }
@@ -209,7 +213,6 @@ try{heroGender=localStorage.getItem('sg_gender_v1')==='1'}catch{}
 const hero=student(true,0xe93332,heroGender), crowd=[]
 function pose(a,t,phase,amount,run,jumping=false,seat=false){
 if(a.naiwa){
- // 奶娃为静态 GLB：用整体起伏与轻微侧摆模拟行走，避免每帧骨骼运算
  a.naiwa.position.y=.03*amount*(.5-.5*Math.cos(2*phase))+.009*Math.sin(2.5*t)
  a.naiwa.rotation.z=.052*Math.sin(phase)*amount
  a.naiwa.rotation.x=-amount*(.025+.045*run)

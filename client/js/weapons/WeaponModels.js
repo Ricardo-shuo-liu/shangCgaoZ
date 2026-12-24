@@ -10,9 +10,10 @@
 'use strict';
 const WeaponModels = {
   mats: {},
-  view: { group: null, launcher: null, rifle: null, kick: 0, equip: 0, reload: 0, bob: 0, swayX: 0, swayY: 0, shownWp: -1, inited: false, land: 0, wasGrounded: true },
+  view: { group: null, launcher: null, rifle: null, katana: null, kick: 0, equip: 0, reload: 0, bob: 0, swayX: 0, swayY: 0, shownWp: -1, inited: false, land: 0, wasGrounded: true, swing: 0 },
   heroShownWp: -1,
-  TEX: null, ENV: null, _templates: {}, warmed: false
+  TEX: null, ENV: null, _templates: {}, warmed: false,
+  glbTemplates: {}, loading: {}
 };
 window.WeaponModels = WeaponModels;
 WeaponModels.Cap = T.CapsuleGeometry || null;
@@ -163,6 +164,7 @@ WeaponModels.limb = function (from, to, radius, mat, parent) {
  * 火箭筒（RPG 风格，指向 -Z，原点在握把/管身中部）
  * ===================================================================== */
 WeaponModels.makeLauncher = function () {
+  if (this.glbTemplates[2]) return this.glbTemplates[2].clone(true);
   const P = this.palette();
   const g = new T.Group();
   const R = .086;
@@ -236,6 +238,7 @@ WeaponModels.makeLauncher = function () {
  * 步枪（现代紧凑卡宾，指向 -Z）
  * ===================================================================== */
 WeaponModels.makeRifle = function () {
+  if (this.glbTemplates[1]) return this.glbTemplates[1].clone(true);
   const P = this.palette();
   const g = new T.Group();
   // 上机匣（主盒 + 顶部胶囊圆角）
@@ -333,6 +336,7 @@ WeaponModels.makeFirstPerson = function () {
   const L = new T.Group();
   const lScale = .66, lPos = [.07, .03, -.02];
   const launcher = this.makeLauncher();
+  launcher.name = 'fpWeapon';
   launcher.scale.setScalar(lScale); launcher.position.set(lPos[0], lPos[1], lPos[2]); launcher.rotation.set(.02, -.05, .025);
   L.add(launcher);
   // 右手从右侧握住后握把（手本地：手指朝 -Z，旋转 y=+1.2 后手指向左包住握把，手腕向右下方延伸）
@@ -353,6 +357,7 @@ WeaponModels.makeFirstPerson = function () {
   const R = new T.Group();
   const rScale = .88, rPos = [0, .015, -.03];
   const rifle = this.makeRifle();
+  rifle.name = 'fpWeapon';
   rifle.scale.setScalar(rScale); rifle.position.set(rPos[0], rPos[1], rPos[2]); rifle.rotation.set(.012, -.03, 0);
   R.add(rifle);
   const rg2 = new T.Group();
@@ -367,9 +372,25 @@ WeaponModels.makeFirstPerson = function () {
   R.add(lg2);
   R.userData = { basePos: new T.Vector3(.21, -.14, -.77), baseRot: new T.Euler(.015, -.05, .02) };
   root.add(R);
+  // ---------- 3 号武器：双星裁决（太刀）第一人称 ----------
+  const K = new T.Group();
+  const blade3 = this.spawn(3);
+  blade3.name = 'fpWeapon';
+  blade3.scale.setScalar(.58); blade3.position.set(.02, -.02, -.02); blade3.rotation.set(-.3, 0, .12);
+  K.add(blade3);
+  const rg3 = new T.Group();
+  rg3.position.set(.045, -.075, .06); rg3.rotation.set(.16, 1.15, -.28);
+  this.makeHand(rg3, skin, sleeve, cuff, { wrist: [0, -.04, .06], watch: true });
+  K.add(rg3);
+  const lg3 = new T.Group();
+  lg3.position.set(-.025, -.095, .14); lg3.rotation.set(.12, -1.15, .2);
+  this.makeHand(lg3, skin, sleeve, cuff, { wrist: [-.01, -.04, .06] });
+  K.add(lg3);
+  K.userData = { basePos: new T.Vector3(.26, -.26, -.56), baseRot: new T.Euler(.02, -.06, .1) };
+  root.add(K);
   root.visible = false;
   camera.add(root);
-  this.view.group = root; this.view.launcher = L; this.view.rifle = R;
+  this.view.group = root; this.view.launcher = L; this.view.rifle = R; this.view.katana = K;
   this.view.shownWp = -1;
 };
 
@@ -381,9 +402,36 @@ WeaponModels.init = function () {
   this.view.inited = true;
   // 预热：一次性编译第一人称武器着色器并缓存几何模板，避免每次取出火箭筒卡顿
   setTimeout(() => this.warmup(), 260);
+  this.loadGlb(1); this.loadGlb(2);
+  if (typeof BossModels !== 'undefined' && BossModels.loadGlb) BossModels.loadGlb('dropWeapon');
 };
 /* 复用同一份几何/材质，切枪只做 clone，不再每次重建几十个 BufferGeometry */
 WeaponModels.template = function (wp) {
+  if (wp === 3) {
+    if (!this._templates.katana) {
+      const g = new T.Group();
+      const src = (typeof BossModels !== 'undefined' && BossModels.templates && BossModels.templates.dropWeapon);
+      if (src) {
+        const blade = src.clone(true);
+        blade.scale.setScalar(1.18);
+        // 原模型刀柄在 +Y≈0.85、刀尖在 Y=0：先把刀柄中心移到枢轴原点，再整体翻转，
+        // 使刀柄朝下后握在手里、刀尖朝前上方（-Z +Y）
+        blade.position.y = -.85;
+        blade.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+        const pivot = new T.Group();
+        pivot.rotation.set(PI - .45, 0, .12);
+        pivot.add(blade);
+        g.add(pivot);
+      } else {
+        const blade = new T.Mesh(new T.BoxGeometry(.045, .055, 1.05), this.std('bossBlade', 0xffd76a, { emissive: 0xc06a00, emissiveIntensity: .6, metalness: .8, roughness: .22 }));
+        blade.position.set(0, 0, -.45); g.add(blade);
+        const hilt = new T.Mesh(new T.CylinderGeometry(.035, .035, .28, 8), this.std('bossHilt', 0x3a2218, { roughness: .8 }));
+        hilt.rotation.x = PI / 2; hilt.position.set(0, 0, .16); g.add(hilt);
+      }
+      this._templates.katana = g;
+    }
+    return this._templates.katana;
+  }
   const k = wp === 2 ? 'launcher' : 'rifle';
   if (!this._templates[k]) this._templates[k] = wp === 2 ? this.makeLauncher() : this.makeRifle();
   return this._templates[k];
@@ -393,38 +441,67 @@ WeaponModels.warmup = function () {
   if (this.warmed || !this.view.inited) return;
   this.warmed = true;
   // 两个模板先建好，后续 attachRemote / 第三人称道具都走 clone
-  this.template(1); this.template(2);
+  this.template(1); this.template(2); this.template(3);
   const g = this.view.group;
   if (!g) return;
-  const was = g.visible, l = this.view.launcher.visible, r = this.view.rifle.visible;
+  const was = g.visible, l = this.view.launcher.visible, r = this.view.rifle.visible, k = this.view.katana && this.view.katana.visible;
   g.visible = true; this.view.launcher.visible = true; this.view.rifle.visible = true;
+  if (this.view.katana) this.view.katana.visible = true;
   try { renderer.compile(scene, camera); } catch (e) {}
   g.visible = was; this.view.launcher.visible = l; this.view.rifle.visible = r;
+  if (this.view.katana) this.view.katana.visible = k;
 };
 
-/* ------------------------- 第三人称 / 远程玩家：武器挂在身体上 ------------------------- */
+/* ------------------------- 第三人称 / 远程玩家：武器对齐右手掌心 ------------------------- */
 WeaponModels.attachRemote = function (rig, wp) {
   if (rig._weaponProp) { rig.body.remove(rig._weaponProp); rig._weaponProp = null; }
   if (!wp) return null;
   const g = this.spawn(wp);
   g.scale.setScalar(wp === 2 ? .88 : .95);
-  if (wp === 2) { g.position.set(.3, .58, -.2); g.rotation.set(.02, .06, -.04); }
-  else { g.position.set(.28, .52, -.26); g.rotation.set(.02, .05, -.03); }
+  g.position.set(.24, .56, -.44);
+  g.rotation.set(.02, .05, -.03);
   rig.body.add(g);
   rig._weaponProp = g;
   return g;
+};
+/* 每帧按右手实际手掌骨骼位置对齐，避免枪 / 火箭筒固定在身体坐标悬空 */
+WeaponModels.alignToHand = function (rig, wp) {
+  const g = rig && rig._weaponProp;
+  if (!g || !rig.body) return;
+  // 整体 GLB 角色没有可见程序化手臂：武器固定在胸前握持位，跟随整体起伏，不悬空
+  if (rig.naiwa) {
+    const bob = rig.naiwa.position.y || 0;
+    g.position.set(.22, .22 + bob, wp === 2 ? -.42 : -.34);
+    g.rotation.set(wp === 2 ? -.02 : -.04, .04, .02 + (rig.naiwa.rotation.z || 0));
+    return;
+  }
+  if (!rig.arms || !rig.arms.length) return;
+  const right = rig.arms.find(a => a.s > 0) || rig.arms[0];
+  rig.root.updateMatrixWorld(true);
+  const hand = right.elbow.localToWorld(new T.Vector3(0, -.30, 0));
+  const local = rig.body.worldToLocal(hand.clone());
+  g.position.set(local.x + .015, local.y + .02, local.z - (wp === 2 ? .34 : .26));
+  const qRoot = new T.Quaternion(), qBody = new T.Quaternion();
+  rig.root.getWorldQuaternion(qRoot); rig.body.getWorldQuaternion(qBody);
+  g.quaternion.copy(qBody.invert().multiply(qRoot));
+  g.rotation.x += wp === 2 ? .04 : -.02;
+  g.rotation.y += .04;
 };
 WeaponModels.poseHoldArms = function (rig, wp) {
   if (!rig || !rig.arms) return;
   for (const { arm, elbow, s } of rig.arms) {
     if (wp === 2) {
-      if (s > 0) { arm.rotation.set(1.06, 0, -.34); elbow.rotation.set(1.16, 0, .14); }
-      else { arm.rotation.set(1.3, 0, .56); elbow.rotation.set(.52, 0, -.2); }
+      if (s > 0) { arm.rotation.set(.92, 0, -.22); elbow.rotation.set(.48, 0, .08); }
+      else { arm.rotation.set(1.24, 0, .50); elbow.rotation.set(.16, 0, -.15); }
     } else if (wp === 1) {
-      if (s > 0) { arm.rotation.set(1.1, 0, -.3); elbow.rotation.set(1.04, 0, .1); }
-      else { arm.rotation.set(1.32, 0, .5); elbow.rotation.set(.5, 0, -.16); }
+      if (s > 0) { arm.rotation.set(.95, 0, -.18); elbow.rotation.set(.42, 0, .06); }
+      else { arm.rotation.set(1.12, 0, .42); elbow.rotation.set(.28, 0, -.12); }
+    } else if (wp === 3) {
+      if (s > 0) { arm.rotation.set(.78, 0, -.32); elbow.rotation.set(.55, 0, .1); }
+      else { arm.rotation.set(.95, 0, .28); elbow.rotation.set(.38, 0, -.12); }
     }
   }
+  if (wp > 0) this.alignToHand(rig, wp);
 };
 WeaponModels.poseRemoteArms = function (r) { if (r && r.weaponProp) this.poseHoldArms(r.rig, r.wp); };
 WeaponModels.poseHeroArms = function (rig, wp) { if (wp > 0) this.poseHoldArms(rig, wp); };
@@ -438,16 +515,19 @@ WeaponModels.update = function (t, dt) {
     this.heroShownWp = wp;
     if (hero._weaponProp) { hero.body.remove(hero._weaponProp); hero._weaponProp = null; }
     if (wp > 0) {
-      const g = this.spawn(wp);
-      g.scale.setScalar(wp === 2 ? .88 : .95);
-      if (wp === 2) { g.position.set(.3, .58, -.2); g.rotation.set(.02, .06, -.04); }
-      else { g.position.set(.28, .52, -.26); g.rotation.set(.02, .05, -.03); }
-      hero.body.add(g); hero._weaponProp = g;
+      const g = this.attachRemote(hero, wp);
+      if (g) this.alignToHand(hero, wp);
     }
   }
   if (hero._weaponProp) hero._weaponProp.visible = wantHero;
   if (wp > 0 && mode !== 2 && !driving) this.poseHeroArms(hero, wp);
   const v = this.view;
+  v.swing *= Math.exp(-dt * 8);
+  if (hero._weaponProp && wp === 3 && v.swing > .01) {
+    const sw3 = Math.sin((1 - v.swing) * PI);
+    hero._weaponProp.rotation.z += sw3 * 1.35;
+    hero._weaponProp.rotation.x += sw3 * .35;
+  }
   const deadInMatch = typeof Battle !== 'undefined' && Battle.active && !Battle.myAlive;
   const showFP = wp > 0 && mode === 2 && !driving && !airborne && !Wanted.down && !deadInMatch;
   if (!showFP) { if (v.group.visible) v.group.visible = false; v.shownWp = -1; return; }
@@ -455,8 +535,9 @@ WeaponModels.update = function (t, dt) {
   if (v.shownWp !== wp) {
     v.shownWp = wp; v.equip = 1;
     v.launcher.visible = wp === 2; v.rifle.visible = wp === 1;
+    if (v.katana) v.katana.visible = wp === 3;
   }
-  const cur = wp === 2 ? v.launcher : v.rifle;
+  const cur = wp === 2 ? v.launcher : (wp === 3 && v.katana ? v.katana : v.rifle);
   const base = cur.userData.basePos, rot0 = cur.userData.baseRot;
   // 落地下沉
   if (grounded && !v.wasGrounded) v.land = 1;
@@ -483,15 +564,89 @@ WeaponModels.update = function (t, dt) {
   }
   const lower = sprint * (wp === 2 ? .085 : .06) + equipDrop * .6 + v.land * .035;
   const tilt = sprint * (wp === 2 ? .17 : .24);
+  const sw = wp === 3 && v.swing > .01 ? Math.sin((1 - v.swing) * PI) : 0;
   cur.position.set(
-    base.x + bx + v.land * .01,
-    base.y + by + breathe - lower + reloadY - kickY * .35,
-    base.z + reloadZ + kickZ
+    base.x + bx + v.land * .01 - sw * .38,
+    base.y + by + breathe - lower + reloadY - kickY * .35 + sw * .16,
+    base.z + reloadZ + kickZ - sw * .24
   );
   cur.rotation.set(
-    rot0.x + kickRot + reloadRot + by * .28 - lower * 1.1 + v.land * .06,
-    rot0.y - bx * 1.4 + tilt * .4,
-    rot0.z + bx * 1.5 + tilt
+    rot0.x + kickRot + reloadRot + by * .28 - lower * 1.1 + v.land * .06 - sw * .75,
+    rot0.y - bx * 1.4 + tilt * .4 - sw * .4,
+    rot0.z + bx * 1.5 + tilt + sw * 1.8
   );
 };
 WeaponModels.onFireKick = function (wp) { this.view.kick = Math.min(1.7, this.view.kick + (wp === 2 ? 1.3 : .52)); };
+WeaponModels.onSwordSwing = function () { this.view.swing = 1; };
+
+/* ------------------------- 真实武器 GLB 懒加载（AKM / 火箭筒） ------------------------- */
+WeaponModels.loadGlb = function (wp) {
+  if (this.glbTemplates[wp] || this.loading[wp]) return Promise.resolve(this.glbTemplates[wp] || null);
+  const file = wp === 2 ? 'rocket_launcher.glb' : 'rifle.glb';
+  this.loading[wp] = true;
+  const manifest = (typeof BossModels !== 'undefined' && BossModels.fetchManifest)
+    ? BossModels.fetchManifest() : Promise.resolve(null);
+  return manifest.then(list => {
+    if (list && !list.has(file)) throw Error('slot empty');
+    return fetch('assets/roles/' + file, { cache: 'no-store' }).then(r => {
+      if (!r.ok) throw Error('no glb'); return r.arrayBuffer();
+    });
+  }).then(buf => {
+    if (typeof NaiwaModels === 'undefined') throw Error('no parser');
+    const parsed = NaiwaModels.parse(buf);
+    return Promise.all(parsed.imageTasks).then(() => {
+      const g = parsed.root;
+      // 与程序化武器同尺度：步枪长 1.12m，火箭筒长 2.10m，均沿 -Z 指向
+      const box = new T.Box3().setFromObject(g);
+      const sz = box.getSize(new T.Vector3());
+      const scale = (wp === 2 ? 2.10 : 1.12) / Math.max(.001, Math.max(sz.x, sz.y, sz.z));
+      g.scale.multiplyScalar(scale);
+      g.rotation.y = 0;
+      g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+      this.glbTemplates[wp] = g;
+      this._onGlbLoaded(wp);
+      return g;
+    });
+  }).catch(() => null).then(g => { this.loading[wp] = false; return g; });
+};
+
+WeaponModels._onGlbLoaded = function (wp) {
+  this._templates = {};
+  const slot = wp === 2 ? this.view.launcher : this.view.rifle;
+  if (slot) {
+    const old = slot.getObjectByName('fpWeapon');
+    if (old) {
+      const ng = this.glbTemplates[wp].clone(true);
+      ng.name = 'fpWeapon';
+      ng.position.copy(old.position); ng.rotation.copy(old.rotation); ng.scale.copy(old.scale);
+      slot.remove(old); slot.add(ng);
+    }
+  }
+  // 刷新已装备的第三人称武器
+  if (typeof hero !== 'undefined' && hero && hero._weaponProp) {
+    hero.body.remove(hero._weaponProp); hero._weaponProp = null;
+    hero._weaponProp = this.attachRemote(hero, Combat.armed);
+  }
+  if (typeof Remotes !== 'undefined' && Remotes.map) {
+    for (const r of Remotes.map.values()) if (r.weaponProp) { r.shownWp = -1; Remotes.syncWeapon(r); }
+  }
+};
+
+/* 太刀 GLB 模板就绪后刷新 3 号武器的第一人称与第三人称显示 */
+WeaponModels.onKatanaLoaded = function () {
+  delete this._templates.katana;
+  const K = this.view.katana;
+  if (K) {
+    const old = K.getObjectByName('fpWeapon');
+    if (old) {
+      const ng = this.spawn(3);
+      ng.name = 'fpWeapon';
+      ng.position.copy(old.position); ng.rotation.copy(old.rotation); ng.scale.copy(old.scale);
+      K.remove(old); K.add(ng);
+    }
+  }
+  if (typeof hero !== 'undefined' && hero && Combat.armed === 3) {
+    this.attachRemote(hero, 3);
+    this.alignToHand(hero, 3);
+  }
+};

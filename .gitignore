@@ -12,3 +12,7 @@ chrome-profile*/
 chrome_profile*/
 publish/
 .wbapp_*.genie
+
+# 原始第三方素材压缩包（仅本地转换用，成品已放入 client/assets）
+assets/other/
+src/original_index.html

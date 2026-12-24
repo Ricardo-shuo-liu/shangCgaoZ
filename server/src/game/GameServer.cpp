@@ -110,7 +110,7 @@ void GameServer::sendWorldJoin(Client &c, const char *type) {
         if (!first) s += ","; first = false;
         s += fmt("{\"id\":%u,\"name\":", o.id) + jsonEscape(o.name) + ",\"ti\":" + jsonEscape(o.title) + fmt(",\"x\":%.2f,\"y\":%.2f,\"z\":%.2f,\"yaw\":%.2f,\"fl\":%d,\"w\":%d,\"wp\":%d}", o.x, o.y, o.z, o.yaw, o.fl, o.wanted, o.weapon);
     }
-    s += "],\"damaged\":"; appendDamagedJson(s);
+    s += "],\"ents\":" + buildEntsJson(c) + ",\"damaged\":"; appendDamagedJson(s);
     s += ",\"tempRooms\":" + buildRoomsJson();
     s += fmt(",\"queues\":{\"1\":%d,\"3\":%d,\"5\":%d},\"zone\":{\"x0\":%.1f,\"z0\":%.1f,\"x1\":%.1f,\"z1\":%.1f},\"unix\":%llu}",
              q1, q3, q5, cfg.zoneX0, cfg.zoneZ0, cfg.zoneX1, cfg.zoneZ1, (unsigned long long)util::wallSeconds());
@@ -134,7 +134,7 @@ void GameServer::handleHello(Client &c, const Json &j) {
     if (finiteNum(j, "y", d)) c.y = std::max(-500.0, std::min(500.0, d));
     if (finiteNum(j, "z", d)) c.z = std::max(-2500.0, std::min(2500.0, d));
     if (finiteNum(j, "yaw", d)) c.yaw = d;
-    c.fl = j.getInt("fl", 0) & 0xffff; c.weapon = std::max(0, std::min(2, j.getInt("wp", 0)));
+    c.fl = j.getInt("fl", 0) & 0xffff; c.weapon = std::max(0, std::min(3, j.getInt("wp", 0)));
     c.wanted = std::max(0, std::min(5, j.getInt("w", 0)));
     c.helloDone = true; c.inWorld = true; c.matchId = -1; c.queueMode = 0; c.dirty = true;
     sendWorldJoin(c, "welcome");
@@ -153,7 +153,7 @@ void GameServer::handleState(Client &c, const Json &j) {
     if (finiteNum(j, "yaw", d)) { c.yaw = d; changed = true; }
     int fl = j.getInt("fl", c.fl) & 0xffff; if (fl != c.fl) { c.fl = fl; changed = true; }
     int w = std::max(0, std::min(5, j.getInt("w", c.wanted))); if (w != c.wanted) { c.wanted = w; changed = true; }
-    int wp = std::max(0, std::min(2, j.getInt("wp", c.weapon))); if (wp != c.weapon) { c.weapon = wp; changed = true; }
+    int wp = std::max(0, std::min(3, j.getInt("wp", c.weapon))); if (wp != c.weapon) { c.weapon = wp; changed = true; }
     if (changed) c.dirty = true;
 }
 
@@ -191,6 +191,8 @@ void GameServer::handleMessage(Client &c, const std::string &msg) {
     if (t == "hello") { handleHello(c, j); return; }
     if (t == "state") { handleState(c, j); return; }
     if (t == "fx") { handleFx(c, j); return; }
+    if (t == "entsync") { handleEntSync(c, j); return; }
+    if (t == "ehit") { handleEntHit(c, j); return; }
     if (t == "blast") { handleBlast(c, j); return; }
     if (t == "chat") { handleChat(c, j); return; }
     if (t == "chat_new") { handleChatNew(c, j); return; }
@@ -210,6 +212,7 @@ void GameServer::onDisconnect(Client &c) {
     roomMemberLeft(c.id);
     if (c.matchId >= 0) matchRemoveClient(c);
     if (c.inWorld) broadcastLeave(c);
+    ents.erase(std::remove_if(ents.begin(), ents.end(), [&](const WorldEnt &e) { return e.owner == c.id; }), ents.end());
     c.helloDone = false; c.inWorld = false;
     broadcastQueues();
 }
@@ -225,6 +228,7 @@ void GameServer::tick() {
         c.dirty = false;
     }
     if (any) { snap += "]}"; broadcastWorld(snap); }
+    tickEnts();
     tickDestruction();
     tickRooms();
     tickMatches();

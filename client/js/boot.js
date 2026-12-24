@@ -36,9 +36,11 @@ Game._freeKey = function (e) {
       return false;
     case 'Digit1': Combat.selectWeapon(1); return true;
     case 'Digit2': Combat.selectWeapon(2); return true;
-    case 'Digit3': case 'KeyX': Combat.selectWeapon(0); return true;
+    case 'Digit3': if (Combat.bossWeapon) { Combat.selectWeapon(3); return true; }
+    case 'KeyX': Combat.selectWeapon(0); return true;
     case 'KeyQ': Combat.cycleWeapon(); return true;
     case 'KeyR': if (Combat.armed > 0) { Combat.startReload(true); return true; } return false;
+    case 'KeyB': if (typeof Dance !== 'undefined') { Dance.toggle(); return true; } return false;
   }
   return false;
 };
@@ -46,7 +48,9 @@ Game._freeKey = function (e) {
 Game._update = function (t, dt) {
   Game.time = t; Game.dt = dt; Game.frame++;
   Remotes.update(t, dt);
+  if (typeof RemoteEntities !== 'undefined') RemoteEntities.tick(t, dt);
   Characters.update(t);
+  if (typeof Dance !== 'undefined') Dance.tick(t, dt);
   Wanted.tick(t, dt);
   Combat.update(t, dt);
   Destruction.tick(t, dt);
@@ -85,7 +89,13 @@ Game._frame = function (now) {
     else if (airborne) { fly(dt); }
     else if (window.Features && Features.inMatch && Features.inMatch()) { for (let i = 0; i < n; i++) Features.matchAdvance(dt / n); }
     else for (let i = 0; i < n; i++) advance(dt / n);
-    pose(hero, t, phase, driving ? 0 : amount, run, !grounded, driving);
+    if (typeof Dance !== 'undefined' && Dance.active) Dance.pose(hero, t);
+    else {
+      pose(hero, t, phase, driving ? 0 : amount, run, !grounded, driving);
+      // 武器持握姿态必须在 pose() 之后覆盖，否则会被 idle 摆臂重置导致枪悬空
+      if (typeof Combat !== 'undefined' && Combat.armed > 0 && mode !== 2 && !driving && typeof WeaponModels !== 'undefined')
+        WeaponModels.poseHeroArms(hero, Combat.armed);
+    }
     if (autoQuality && frameCount > 12 && quality > .68 && frameCount < 450) {
       slow = clamp(slow + (elapsed > .044 ? 1 : -.35), 0, 23);
       if (slow > 20) { quality = Math.max(.68, quality - .16); slow = 0; resize(); }

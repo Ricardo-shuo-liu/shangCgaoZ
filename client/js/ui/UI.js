@@ -338,6 +338,7 @@ UI.refreshWeaponUI = function () {
       if (!wp) ammo = inB ? '按 1 步枪 / 2 火箭筒' : '按 2 取出火箭筒 · 1 步枪';
       else if (Combat.reloadT > 0 && wp === 1) ammo = '换弹中… ' + Math.max(0, Combat.reloadT).toFixed(1) + 's';
       else if (wp === 1) ammo = Combat.ammo[1] + ' / ' + def.mag + (Combat.reloadT > 0 ? ' · 自动换弹' : '');
+      else if (wp === 3) ammo = '∞ · 左键挥砍';
       else if (Combat.reloadT > 0 && Combat.pendingRocket) ammo = '装填中… ' + Math.max(0, Combat.reloadT).toFixed(1) + 's';
       else ammo = Combat.ammo[2] + ' / ' + def.mag + (Combat.ammo[2] < def.mag ? ' · 补给 ' + Math.max(0, def.resupply - Combat.rocketAcc).toFixed(1) + 's' : '');
       if (inB && Battle.state === 'countdown') ammo = '准备中 · ' + ammo;

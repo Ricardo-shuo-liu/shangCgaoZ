@@ -54,6 +54,8 @@ function feSfx(kind) {
   if (!_feAcReady()) return;
   switch (kind) {
     case 'rifle': feNoiseBurst(.075, .26, 2400, 420, 'bandpass'); feTone(240, 80, .07, .12, 'square'); break;
+    case 'slash': feNoiseBurst(.17, .24, 5200, 900, 'bandpass', .02); feTone(900, 260, .16, .09, 'sawtooth', .02); break;
+    case 'bladeHit': feTone(1600, 920, .09, .14, 'triangle'); feNoiseBurst(.07, .22, 3600, 1200, 'bandpass'); break;
     case 'rocket': feNoiseBurst(.5, .34, 500, 2400, 'bandpass'); feTone(180, 620, .42, .16, 'sawtooth'); break;
     case 'boom': feNoiseBurst(.95, .62, 1800, 70, 'lowpass'); feTone(95, 30, .75, .42, 'sine'); feNoiseBurst(.35, .3, 400, 90, 'lowpass', .04); break;
     case 'remoteBoom': feNoiseBurst(.7, .28, 1200, 80, 'lowpass'); feTone(85, 32, .5, .18, 'sine'); break;
@@ -219,8 +221,10 @@ function feAddSpark(pos, dir, count, speed, life, size, color) {
 function feAddSmokePuff(pos, s0, s1, life, color, opacity, vy, vx, vz) {
   return feAddSprite(_feSmokeTex, pos.clone(), { size0: s0, size1: s1, life, opacity: opacity ?? .5, color: color ?? 0x6c6a66, vy: vy ?? 1.1, vx: vx || 0, vz: vz || 0, drag: .9, rot: feRand(0, 6), spin: feRand(-.7, .7) });
 }
+function FE_lowFx() { return typeof compactPhone !== 'undefined' && compactPhone; }
 function feFxExplosion(pos, opts) {
   opts = opts || {};
+  const low = FE_lowFx();
   const scale = opts.scale ?? 1;
   const p = pos.clone ? pos.clone() : new T.Vector3(pos.x, pos.y, pos.z);
   // 1) 强闪 + 星芒
@@ -229,20 +233,22 @@ function feFxExplosion(pos, opts) {
   feAddSprite(_feGlowTex, p.clone().add(new T.Vector3(0, .5, 0)), { size0: 5 * scale, size1: 16 * scale, life: .3, opacity: .7, additive: true, color: 0xffb35a });
   // 2) 多团火球（错位 + 不同色调，营造体积感）
   const fire = [[0, .3, 0, 3.4, 10.5, .48, 0xfff0c0, 1.2], [.9, .6, .5, 2.8, 8.2, .62, 0xffb658, 1.8], [-.9, .5, -.5, 2.4, 7.0, .58, 0xff9140, 2.2], [.2, 1.4, -.6, 2.0, 6.0, .72, 0xff7a30, 2.6]];
-  for (const [ox, oy, oz, s0, s1, life, col, vy] of fire) {
+  for (let i = 0; i < fire.length; i++) {
+    if (low && i >= 2) break;
+    const [ox, oy, oz, s0, s1, life, col, vy] = fire[i];
     feAddSprite(_feFireTex, p.clone().add(new T.Vector3(ox * scale, oy * scale, oz * scale)), { size0: s0 * scale, size1: s1 * scale, life, opacity: .95, additive: true, color: col, vy, vx: feRand(-.5, .5), drag: 1.2, rot: feRand(0, 6), spin: feRand(-.8, .8) });
   }
   // 3) 翻滚的深色烟团
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (low ? 3 : 6); i++) {
     feAddSmokePuff(p.clone().add(new T.Vector3(feRand(-1.5, 1.5) * scale, feRand(.6, 2.8) * scale, feRand(-1.5, 1.5) * scale)),
       feRand(2.2, 2.8) * scale, feRand(7, 11) * scale, feRand(1.3, 2.2), i % 2 ? 0x565a60 : 0x6d655c, .58, feRand(1.1, 2.7), feRand(-.8, .8), feRand(-.8, .8));
   }
   // 4) 冲击波 + 地面上的余烬与亮尘
   feAddShock(p, 0xffd285, 11 * scale, .46);
-  feAddShock(p, 0xffffff, 6.5 * scale, .26);
-  feAddSpark(p.clone().add(new T.Vector3(0, .3, 0)), null, 13, 12 * scale, .95, .26 * Math.max(.7, scale), 0xffbf5e);
+  if (!low) feAddShock(p, 0xffffff, 6.5 * scale, .26);
+  feAddSpark(p.clone().add(new T.Vector3(0, .3, 0)), null, low ? 6 : 13, 12 * scale, .95, .26 * Math.max(.7, scale), 0xffbf5e);
   // 5) 建筑/地面碎块
-  feAddDebris(p.clone().add(new T.Vector3(0, .4, 0)), opts.debris ?? 12, opts.colors ?? [0x8a7a6a, 0x6f6a64, 0x9b8a74, 0x54504c, 0xa79a86], { speed: 10.5 * scale, up: 6.2 * scale, size: .42 * scale, spread: scale, life: 2.4 });
+  feAddDebris(p.clone().add(new T.Vector3(0, .4, 0)), low ? Math.min(5, opts.debris ?? 5) : (opts.debris ?? 12), opts.colors ?? [0x8a7a6a, 0x6f6a64, 0x9b8a74, 0x54504c, 0xa79a86], { speed: 10.5 * scale, up: 6.2 * scale, size: .42 * scale, spread: scale, life: 2.4 });
   if (opts.floor !== null && opts.floor !== undefined) feAddDecal(p, 6 * scale, opts.floor);
 }
 function feTakeTraceGeo(from, to) {
@@ -259,25 +265,52 @@ function feTakeTraceGeo(from, to) {
   return g;
 }
 function feFxTracer(from, to, color, life, width) {
-  if (FE_fxList.length > 150) return;
+  if (FE_fxList.length > (FE_lowFx() ? 70 : 150)) return;
   const c = color || 0xffe28a, lf = life || .09;
   const g1 = feTakeTraceGeo(from, to);
   const mat1 = fePoolTake('line', () => new T.LineBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), m => { m.color.setHex(0xfff6d8); m.opacity = .95; });
   const m1 = new T.Line(g1, mat1);
   scene.add(m1); FE_fxList.push({ kind: 'line', line: m1, mat: mat1, age: 0, life: lf, o0: .95 });
+  if (FE_lowFx()) return;
   const g2 = feTakeTraceGeo(from, to);
   let oc = c; try { oc = new T.Color(c).multiplyScalar(.72).getHex(); } catch (e) {}
   const mat2 = fePoolTake('line', () => new T.LineBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), m => { m.color.setHex(oc); m.opacity = .42; });
   const m2 = new T.Line(g2, mat2);
   scene.add(m2); FE_fxList.push({ kind: 'line', line: m2, mat: mat2, age: 0, life: lf * 1.8, o0: .42 });
 }
+// 太刀挥砍的金色斜劈剑气弧线
+function feFxSlash(dir) {
+  if (FE_fxList.length > (FE_lowFx() ? 70 : 150)) return;
+  const d = dir.clone().normalize();
+  const right = new T.Vector3(-d.z, 0, d.x).normalize();
+  const origin = camera.position.clone().addScaledVector(d, 1.0); origin.y -= .2;
+  const radius = 2.6, span = 1.55, pts = [];
+  for (let i = 0; i <= 16; i++) {
+    const k = i / 16, a = (k - .5) * span;
+    const p = origin.clone().addScaledVector(d, Math.cos(a) * radius - 1.0).addScaledVector(right, Math.sin(a) * radius);
+    p.y += (k - .5) * 1.25;
+    pts.push(p);
+  }
+  const g = new T.BufferGeometry().setFromPoints(pts);
+  const mat = new T.LineBasicMaterial({ color: 0xffd874, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 1 });
+  const line = new T.Line(g, mat);
+  scene.add(line); FE_fxList.push({ kind: 'slash', line, mat, age: 0, life: .2, o0: 1 });
+  if (!FE_lowFx()) {
+    const g2 = new T.BufferGeometry().setFromPoints(pts.slice(2, 15));
+    const mat2 = new T.LineBasicMaterial({ color: 0xfff5cf, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .9 });
+    const line2 = new T.Line(g2, mat2);
+    scene.add(line2); FE_fxList.push({ kind: 'slash', line: line2, mat: mat2, age: 0, life: .14, o0: .9 });
+  }
+}
 function feFxMuzzle(pos, size) {
   const s = size || 1;
   feAddSprite(_feFlashTex, pos.clone(), { size0: s * 1.1, size1: s * 2.2, life: .08, opacity: 1, additive: true });
   feAddSprite(_feStarTex, pos.clone(), { size0: s * .8, size1: s * 1.75, life: .09, opacity: 1, additive: true, rot: feRand(0, 6) });
   feAddSprite(_feGlowTex, pos.clone(), { size0: s * 1.4, size1: s * 3.2, life: .1, opacity: .55, additive: true, color: 0xffc878 });
-  feAddSmokePuff(pos.clone(), s * .3, s * 1.35, .36, 0xd6d2c8, .28, .7, feRand(-.2, .2), feRand(-.2, .2));
-  feAddSpark(pos, null, 3, 5 * s, .28, .12 * s, 0xffd58a);
+  if (!FE_lowFx()) {
+    feAddSmokePuff(pos.clone(), s * .3, s * 1.35, .36, 0xd6d2c8, .28, .7, feRand(-.2, .2), feRand(-.2, .2));
+    feAddSpark(pos, null, 3, 5 * s, .28, .12 * s, 0xffd58a);
+  }
 }
 function feFxSpark(pos, dir) {
   feAddSprite(_feGlowTex, pos.clone(), { size0: .5, size1: 1.5, life: .13, opacity: .95, additive: true, color: 0xffe2a8 });
@@ -301,7 +334,7 @@ function feUpdateFx(dt) {
       } else f.sp.position.y += f.vy * dt;
       if (f.spin) f.mat.rotation += f.spin * dt;
       f.mat.opacity = f.o0 * (k < .1 ? k / .1 : Math.pow(1 - k, 1.15));
-    } else if (f.kind === 'line') f.line.material.opacity = (f.o0 || .92) * (1 - k);
+    } else if (f.kind === 'line' || f.kind === 'slash') f.line.material.opacity = (f.o0 || .92) * (1 - k);
   }
   for (let i = FE_debris.length - 1; i >= 0; i--) {
     const d = FE_debris[i]; d.age += dt;
@@ -328,6 +361,7 @@ function feClearFx() {
   for (const f of FE_fxList) {
     if (f.kind === 'sprite') { scene.remove(f.sp); fePoolGive(f.matKey, f.mat); }
     else if (f.kind === 'line') { scene.remove(f.line); f.line.geometry.dispose(); fePoolGive('line', f.mat); }
+    else if (f.kind === 'slash') { scene.remove(f.line); f.line.geometry.dispose(); f.mat.dispose(); }
   }
   FE_fxList.length = 0;
   for (const d of FE_debris) { scene.remove(d.m); if (!d.shared) fePoolGive('debris', d.mat); }
@@ -353,11 +387,19 @@ const _B = window.CAMPUS_BATTLE || {};
 const WEAPON_DEF = {
   0: { name: '空手' },
   1: { name: '步枪', dmg: (_B.weapons && _B.weapons.rifle && _B.weapons.rifle.damage) || 12, rate: .13, mag: 30, reload: 1.6, spread: .008, range: (_B.weapons && _B.weapons.rifle && _B.weapons.rifle.range) || 90 },
-  2: { name: '火箭筒', rate: .95, mag: 5, reload: 1.05, speed: 42, radius: (_B.weapons && _B.weapons.rocket && _B.weapons.rocket.radius) || 9, resupply: 3.4 }
+  2: { name: '火箭筒', rate: .95, mag: 5, reload: 1.05, speed: 42, radius: (_B.weapons && _B.weapons.rocket && _B.weapons.rocket.radius) || 9, resupply: 3.4 },
+  3: { name: '双星裁决', dmg: 135, rate: .38, mag: Infinity, reload: 0, range: 3.6, arc: 1.05 }
 };
 const Combat = {
   armed: 0, ammo: { 1: 30, 2: 5 }, reloadT: 0, pendingRocket: false, rocketAcc: 0, fireCd: 0, lastFire: -99,
-  rockets: [], shake: 0, fireBtn: false, mouseFire: false, indoorWarnT: -99, emptyToastT: -99, lastNpcHitT: -99
+  rockets: [], shake: 0, fireBtn: false, mouseFire: false, indoorWarnT: -99, emptyToastT: -99, lastNpcHitT: -99,
+  bossWeapon: false
+};
+Combat.grantBossWeapon = function () {
+  this.bossWeapon = true;
+  this.ammo[1] = WEAPON_DEF[1].mag; this.ammo[2] = WEAPON_DEF[2].mag;
+  this.reloadT = 0; this.pendingRocket = false;
+  this.selectWeapon(3);
 };
 
 Combat.weaponName = function () { return WEAPON_DEF[this.armed]?.name || '空手'; };
@@ -366,12 +408,13 @@ Combat.selectWeapon = function (n, silent) {
     if (n === 0) n = 1;
     if (!Battle.myAlive || Battle.state === 'ended') return;
   }
-  if (n < 0 || n > 2) return;
+  if (n < 0 || n > 3 || (n === 3 && !this.bossWeapon)) return;
   if (this.armed === n) return;
   this.armed = n; this.reloadT = 0; this.pendingRocket = false; this.fireCd = Math.max(this.fireCd, .2);
   if (n === 0) this.fireBtn = false;
   if (!silent && !Battle.active) {
-    if (n === 2) toast('火箭筒');
+    if (n === 3) toast('双星裁决 · 左键挥砍，近身斩击');
+    else if (n === 2) toast('火箭筒');
     else if (n === 1) toast('步枪');
     else toast('已收起武器');
     feSfx('reload');
@@ -380,7 +423,8 @@ Combat.selectWeapon = function (n, silent) {
 };
 Combat.cycleWeapon = function () {
   if (Battle.active) { this.selectWeapon(this.armed === 1 ? 2 : 1); return; }
-  this.selectWeapon((this.armed + 1) % 3);
+  const max = this.bossWeapon ? 3 : 2;
+  this.selectWeapon((this.armed + 1) % (max + 1));
 };
 Combat.startReload = function (manual) {
   if (this.reloadT > 0) return;
@@ -459,8 +503,8 @@ Combat.collectTargets = function () {
       const p = o.a.root.position, sc = o.a.root.scale.y || 1;
       list.push({ kind: 'crowd', ref: o, x: p.x, y: p.y + 1.06 * sc, z: p.z, r: .48 * sc });
     }
-    if (!watch.dead) list.push({ kind: 'guard', ref: null, x: guardX, y: 1.05, z: guardZ, r: .54 });
-    for (const u of Wanted.police) if (u.alive) list.push({ kind: 'unit', ref: u, x: u.x, y: u.y + 1.05, z: u.z, r: .52 });
+    for (const u of Wanted.police) if (u.alive) list.push({ kind: 'unit', ref: u, x: u.x, y: u.y + (u.boss ? 1.5 : 1.05), z: u.z, r: u.radius || .52 });
+    if (typeof RemoteEntities !== 'undefined') for (const c of RemoteEntities.targets()) list.push(c);
   }
   return list;
 };
@@ -487,17 +531,55 @@ Combat.fxMuzzlePoint = function () {
   }
   return this.playerMuzzle();
 };
+// 太刀「双星裁决」：近战挥砍，不用枪械弹道与枪声
+Combat.swordSlash = function () {
+  const t = _F.time, W = WEAPON_DEF[3];
+  this.fireCd = W.rate; this.lastFire = t;
+  const dir = _F.tmpV; this.aimRay(dir); dir.normalize();
+  const origin = camera.position;
+  feFxSlash(dir);
+  feSfx('slash');
+  if (typeof WeaponModels !== 'undefined' && WeaponModels.onSwordSwing) WeaponModels.onSwordSwing();
+  feSetShake(Battle.active ? .03 : .055);
+  let hits = 0;
+  for (const c of this.collectTargets()) {
+    const vx = c.x - origin.x, vy = c.y - origin.y, vz = c.z - origin.z;
+    const along = vx * dir.x + vy * dir.y + vz * dir.z;
+    if (along < .4 || along > W.range) continue;
+    const px = origin.x + dir.x * along, py = origin.y + dir.y * along, pz = origin.z + dir.z * along;
+    const d2 = (c.x - px) ** 2 + (c.y - py) ** 2 + (c.z - pz) ** 2, rad = c.r + .6;
+    if (d2 > rad * rad) continue;
+    const toT = new T.Vector3(vx, vy, vz).normalize();
+    if (this.rayBlockDist(origin, toT, Math.max(.5, along - .2)) < along - .2) continue;
+    hits++;
+    const hp = new T.Vector3(c.x, c.y, c.z);
+    feFxSpark(hp, dir);
+    if (hits === 1) feSfx('bladeHit');
+    if (c.kind === 'enemy') {
+      Net.send({ t: 'mhit', tg: c.ref.id, dmg: W.dmg, w: 'rifle' });
+      c.ref.hitFlash = t + .16;
+    } else if (c.kind === 'crowd') this.damageNpc(c.ref, W.dmg, 'katana');
+    else if (c.kind === 'guard') this.damageGuard(W.dmg);
+    else if (c.kind === 'unit') Wanted.damageUnit(c.ref, W.dmg);
+    else if (c.kind === 'remoteUnit') RemoteEntities.hit(c.ref, W.dmg);
+  }
+  if (hits) feHitMarker(false);
+  UI.refreshWeaponUI();
+};
 Combat.tryFire = function () {
   if (this.fireCd > 0 || !this.canUseWeapon()) return;
+  if (this.armed === 3) { if (this.reloadT <= 0) this.swordSlash(); return; }
   const t = _F.time;
   if (this.armed === 1) {
+    const W = WEAPON_DEF[1];
     if (this.reloadT > 0) return;
     if (this.ammo[1] <= 0) { this.startReload(); return; }
-    this.ammo[1]--; this.fireCd = WEAPON_DEF[1].rate; this.lastFire = t;
+    this.ammo[1]--;
+    this.fireCd = W.rate; this.lastFire = t;
     const dir = _F.tmpV; this.aimRay(dir);
-    dir.x += feRand(-WEAPON_DEF[1].spread, WEAPON_DEF[1].spread);
-    dir.y += feRand(-WEAPON_DEF[1].spread, WEAPON_DEF[1].spread);
-    dir.z += feRand(-WEAPON_DEF[1].spread, WEAPON_DEF[1].spread);
+    dir.x += feRand(-W.spread, W.spread);
+    dir.y += feRand(-W.spread, W.spread);
+    dir.z += feRand(-W.spread, W.spread);
     dir.normalize();
     const origin = _F.rayOrigin.copy(camera.position);
     const blockDist = this.rayBlockDist(origin, dir, 95);
@@ -521,15 +603,16 @@ Combat.tryFire = function () {
     Net.fx('shot', muzzle, dir, 1);
     if (best) {
       if (best.kind === 'enemy') {
-        Net.send({ t: 'mhit', tg: best.ref.id, dmg: WEAPON_DEF[1].dmg, w: 'rifle' });
+        Net.send({ t: 'mhit', tg: best.ref.id, dmg: W.dmg, w: 'rifle' });
         best.ref.hitFlash = t + .16; feFxSpark(new T.Vector3(best.x, best.y, best.z), dir);
         feHitMarker(false); feSfx('hit');
       } else {
         feFxSpark(new T.Vector3(best.x, best.y, best.z), dir);
         feHitMarker(false); feSfx('impact');
-        if (best.kind === 'crowd') this.damageNpc(best.ref, WEAPON_DEF[1].dmg, 'rifle');
-        else if (best.kind === 'guard') this.damageGuard(WEAPON_DEF[1].dmg);
-        else if (best.kind === 'unit') Wanted.damageUnit(best.ref, WEAPON_DEF[1].dmg);
+        if (best.kind === 'crowd') this.damageNpc(best.ref, W.dmg, 'rifle');
+        else if (best.kind === 'guard') this.damageGuard(W.dmg);
+        else if (best.kind === 'unit') Wanted.damageUnit(best.ref, W.dmg);
+        else if (best.kind === 'remoteUnit') RemoteEntities.hit(best.ref, W.dmg);
       }
     }
     if (this.ammo[1] <= 0) this.startReload();
@@ -666,6 +749,9 @@ Combat.explode = function (pos) {
   }
   if (!watch.dead && Math.hypot(guardX - pos.x, guardZ - pos.z) < 10) this.damageGuard(220);
   for (const u of Wanted.police) if (u.alive && Math.hypot(u.x - pos.x, u.z - pos.z) < 9.5) Wanted.damageUnit(u, 180);
+  if (typeof RemoteEntities !== 'undefined') for (const c of RemoteEntities.targets()) {
+    if (Math.hypot(c.x - pos.x, c.z - pos.z) < 9.5) RemoteEntities.hit(c.ref, 180);
+  }
   if (!Wanted.down) {
     const d = Math.hypot(player.x - pos.x, player.y + 1.0 - pos.y, player.z - pos.z);
     if (d < 6.5) Wanted.damage(Math.max(6, Math.round(36 * (1 - d / 7.6))), 'rocket');

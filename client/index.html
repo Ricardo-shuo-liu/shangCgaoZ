@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>商城高中 · 滨河路本部 | 3D 校园漫游 · 联机对战</title>
 
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/extra.css">
 <link rel="stylesheet" href="css/battle.css">
@@ -33,7 +34,7 @@
 <button id="ride" data-icon="cart" title="在身边停车或上车 (E)"><span id="rideLabel">呼叫校园车</span></button></div>
 <div id="actbox" hidden><button id="action"><kbd>E</kbd> 上车</button></div>
 <div id="joystick"><div id="knob"></div></div>
-<div id="touchActions"><button id="sprint" data-icon="run"><span id="sprintTxt">加速</span></button><button id="jump" data-icon="jump"><span id="jumpTxt">跳跃</span></button></div>
+<div id="touchActions"><button id="sprint" data-icon="run"><span id="sprintTxt">加速</span></button><button id="jump" data-icon="jump"><span id="jumpTxt">跳跃</span></button><button id="danceBtn" data-icon="music"><span id="danceTxt">跳舞</span></button></div>
 <div id="tagLayer"></div><div id="bubbleLayer"></div>
 <div id="statusBar"><div id="wantedBox"><span class="lbl">通缉</span><span id="wantedStars"></span></div><div id="healthBox"><span class="lbl">生命</span><i id="healthTrack"><b id="healthFill"></b></i><span id="healthTxt">100</span></div></div>
 <div id="destroyList"></div>
@@ -92,7 +93,7 @@
    <span>战区</span><b>中央教学区</b>
    <span>红队</span><b>林荫道南侧 · 面朝北</b>
    <span>蓝队</span><b>图书馆北广场 · 面朝南</b>
-   <span>武器</span><b>步枪 · 火箭筒</b>
+   <span>武器</span><b>步枪 · 火箭筒 · 双星裁决(击倒双双掉落)</b>
   </div>
  </div>
  <div class="battleModes">
@@ -101,7 +102,7 @@
   <button class="bmode" data-mode="5"><span class="bmtag">5v5</span><b>班级大战</b><i>10 人 · 先取 35 杀 · 8 分钟</i><em id="bq5">排队 0 / 10</em><span class="bmbtn">开始匹配</span></button>
  </div>
  <div id="battleQueueStatus" hidden></div>
- <p class="small keyhints">操作：<kbd>移动鼠标</kbd> 视角（点画面锁定，<kbd>Esc</kbd> 解锁） <kbd>鼠标左键</kbd> 开火 <kbd>1</kbd> 步枪 <kbd>2</kbd> 火箭筒 <kbd>Q</kbd> 切换 <kbd>R</kbd> 换弹 <kbd>V</kbd> 视角 <kbd>T</kbd> 聊天</p>
+ <p class="small keyhints">操作：<kbd>移动鼠标</kbd> 视角（点画面锁定，<kbd>Esc</kbd> 解锁） <kbd>鼠标左键</kbd> 开火 <kbd>1</kbd> 步枪 <kbd>2</kbd> 火箭筒 <kbd>3</kbd> 双星裁决 <kbd>Q</kbd> 切换 <kbd>R</kbd> 换弹 <kbd>B</kbd> 跳舞 <kbd>V</kbd> 视角 <kbd>T</kbd> 聊天</p>
 </div></div>
 
 <div id="matchHud" hidden>
@@ -158,7 +159,7 @@
    <div id="tempRooms" class="tempList"><p class="small">暂无进行中的临时对话</p></div>
   </section>
  </div>
- <p class="small keyhints"><kbd>K</kbd> 对战 <kbd>T</kbd> 聊天 <kbd>2</kbd> 火箭筒 <kbd>1</kbd> 步枪 <kbd>F</kbd> 开火 <kbd>V</kbd> 视角 · 建筑局部受损约 10 秒自动修复</p>
+ <p class="small keyhints"><kbd>K</kbd> 对战 <kbd>T</kbd> 聊天 <kbd>2</kbd> 火箭筒 <kbd>1</kbd> 步枪 <kbd>3</kbd> 双星裁决 <kbd>F</kbd> 开火 <kbd>B</kbd> 跳舞 <kbd>V</kbd> 视角 · 1~2★詹姆丝 / 3★海花 / 4★冰冰(二阶段光头) / 5★双双 · 建筑局部受损约 10 秒自动修复</p>
 </div></div>
 
 <div id="classModal" class="modal" hidden><div class="panel" id="classPanel">
@@ -212,13 +213,16 @@
 <script src="js/legacy/18-player-camera.js"></script>
 <script src="js/net/Net.js"></script>
 <script src="js/net/Remotes.js"></script>
+<script src="js/net/RemoteEntities.js"></script>
 <script src="js/chat/Chat.js"></script>
 <script src="js/destruction/Destruction.js"></script>
 <script src="js/weapons/WeaponModels.js"></script>
+<script src="js/wanted/BossModels.js"></script>
 <script src="js/wanted/Wanted.js"></script>
 <script src="js/weapons/Combat.js"></script>
 <script src="js/battle/Battle.js"></script>
 <script src="js/ui/UI.js"></script>
 <script src="js/visual/Visual.js"></script>
+<script src="js/visual/Dance.js"></script>
 <script src="js/boot.js"></script>
 </body></html>

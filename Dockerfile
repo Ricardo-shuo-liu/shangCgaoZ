@@ -15,6 +15,7 @@ RUN g++ -O2 -std=c++17 -Wall -Wextra -pthread -Iserver/src -o /build/campus_serv
       server/src/game/Destruction.cpp \
       server/src/game/Chat.cpp \
       server/src/game/Battle.cpp \
+      server/src/game/WorldEntities.cpp \
       -lm
 
 # ---------- 运行阶段：只包含二进制、前端静态文件与共享配置 ----------

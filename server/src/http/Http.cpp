@@ -3,6 +3,52 @@
 #include <cstdio>
 #include <cctype>
 #include <vector>
+#include <string>
+#include <algorithm>
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <dirent.h>
+#endif
+
+namespace {
+// 列出 webRoot/assets/roles 下已放入的 GLB，供前端按需加载（避免空插槽 404 噪声）
+std::string rolesManifest(const std::string &webRoot) {
+    std::string dir = webRoot;
+    if (!dir.empty() && dir.back() != '/' && dir.back() != '\\') dir.push_back('/');
+    dir += "assets/roles";
+    std::vector<std::string> files;
+#ifdef _WIN32
+    WIN32_FIND_DATAA fd;
+    std::string pattern = dir + "\\*.glb";
+    HANDLE h = FindFirstFileA(pattern.c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) files.push_back(fd.cFileName);
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
+#else
+    if (DIR *d = opendir(dir.c_str())) {
+        while (dirent *e = readdir(d)) {
+            std::string n = e->d_name;
+            if (n.size() > 4 && n.substr(n.size() - 4) == ".glb") files.push_back(n);
+        }
+        closedir(d);
+    }
+#endif
+    std::sort(files.begin(), files.end());
+    std::string out = "{\"files\":[";
+    for (size_t i = 0; i < files.size(); i++) {
+        if (i) out += ",";
+        out += "\"";
+        for (char c : files[i]) { if (c == '"' || c == '\\') out += '\\'; out += c; }
+        out += "\"";
+    }
+    out += "]}";
+    return out;
+}
+} // namespace
 
 namespace {
 void urlDecode(const std::string &src, std::string &dst) {
@@ -64,6 +110,7 @@ HttpResponse handleHttp(const HttpRequest &req, const HttpHooks &hooks) {
     if (tmp.size() > 1000) return errorPage(414, "URI Too Long", "路径过长");
     if (tmp == "/healthz") return simpleText(200, "OK", "application/json; charset=utf-8", hooks.healthJson ? hooks.healthJson() : "{\"ok\":true}", isHead);
     if (tmp == "/api/status") return simpleText(200, "OK", "application/json; charset=utf-8", hooks.statusJson ? hooks.statusJson() : "{}", isHead);
+    if (tmp == "/api/roles") return simpleText(200, "OK", "application/json; charset=utf-8", rolesManifest(hooks.webRoot), isHead);
     if (tmp.empty() || tmp == "/") tmp = "/index.html";
     if (tmp.find("..") != std::string::npos || tmp.find('\\') != std::string::npos || tmp.find('\0') != std::string::npos)
         return errorPage(400, "Bad Request", "非法路径");
@@ -86,7 +133,11 @@ HttpResponse handleHttp(const HttpRequest &req, const HttpHooks &hooks) {
     fseeko(f, 0, SEEK_END); size = (uint64_t)ftello(f); fseeko(f, 0, SEEK_SET);
 #endif
     HttpResponse r; r.ok = true; r.closeAfterWrite = true;
-    const char *cache = (tmp == "/index.html") ? "no-cache" : "public, max-age=300";
+    // 代码与页面每次都向服务端校验，避免更新后浏览器继续跑旧 JS 造成“改了不生效”
+    const bool codeFile = std::strcmp(mime, "text/html; charset=utf-8") == 0 ||
+                          std::strcmp(mime, "application/javascript; charset=utf-8") == 0 ||
+                          std::strcmp(mime, "text/css; charset=utf-8") == 0;
+    const char *cache = codeFile ? "no-cache" : "public, max-age=300";
     char hdr[1024];
     std::snprintf(hdr, sizeof(hdr), "HTTP/1.1 200 OK\r\nContent-Type: %s\r\nContent-Length: %llu\r\nConnection: close\r\nCache-Control: %s\r\nX-Content-Type-Options: nosniff\r\n\r\n", mime, (unsigned long long)size, cache);
     r.head = hdr;

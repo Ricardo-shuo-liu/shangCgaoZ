@@ -45,7 +45,8 @@ struct Client {
     double x = 0, y = 0, z = 0, yaw = 0;
     int fl = 0, wanted = 0, weapon = 0;
     bool dirty = false;
-    uint64_t lastBlastAt = 0, lastQueueAt = 0;
+    uint64_t lastBlastAt = 0, lastQueueAt = 0, lastEntSyncAt = 0, lastEntSendAt = 0;
+    std::string lastEnts;
     // 对局同步缓存
     double mx = 0, my = 0, mz = 0, myaw = 0;
     int mfl = 0, mwp = 0;
@@ -62,6 +63,16 @@ struct TempRoom {
     int hStart = 0, hCount = 0;
 };
 struct LotDamage { std::vector<uint64_t> until; std::vector<uint8_t> stage; int damagedCount() const { int n = 0; for (auto t : until) if (t) n++; return n; } };
+// 联机范围内可见的怪物 / 掉落武器 / 跳舞状态（客户端上报，服务端按距离分发）
+struct WorldEnt {
+    uint64_t uid = 0;         // (owner << 32) | eid
+    uint32_t owner = 0;
+    uint32_t eid = 0;
+    std::string role;         // zhamsi / haihua / bingbing / shuangshuang / drop / dance
+    double x = 0, y = 0, z = 0, yaw = 0;
+    int hp = 0, maxHp = 0, flags = 0; // flags: 1 二阶段 2 boss 4 跳舞
+    uint64_t updatedAt = 0;
+};
 static const int MAX_CELL_STAGE = 3;          // 破坏单元最多可被连续重创到 3 级（局部坍塌）
 struct BattlePlayer {
     bool used = false;
@@ -91,12 +102,14 @@ public:
     std::vector<Client> clients;
     int maxClients = 256;
     uint64_t now = 0;
+    uint64_t lastEntTick = 0;
     uint32_t nextClientId = 1000;
     uint32_t matchSessionSeq = 100;
     util::Rng rng;
     uint64_t totalConnections = 0, totalChats = 0, totalMatches = 0;
 
     std::vector<LotDamage> lotDamage;            // 与 cfg.buildings 对应
+    std::vector<WorldEnt> ents;                  // 范围内共享实体
     std::vector<TempRoom> rooms;
     std::array<BattleMatch, MAX_MATCHES> matches;
 
@@ -130,6 +143,11 @@ private:
     void handleHello(Client &c, const Json &j);
     void handleState(Client &c, const Json &j);
     void handleFx(Client &c, const Json &j);
+    // WorldEntities.cpp
+    void handleEntSync(Client &c, const Json &j);
+    void handleEntHit(Client &c, const Json &j);
+    std::string buildEntsJson(const Client &c) const;
+    void tickEnts();
 
     // Destruction.cpp
     void handleBlast(Client &c, const Json &j);

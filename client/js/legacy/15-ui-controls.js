@@ -23,6 +23,7 @@ online:'<circle cx="12" cy="12" r="9.25"/><path d="M2.75 9h18.5M2.75 15h18.5M12 
 chat:'<path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M7 9.5h10M7 13h6"/>',
 rocket:'<path d="M3 20l4-1 11-11-3-3L4 16zM14 5l5 5M6 15l3 3M4 11l8-8 4 1"/>',
 book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 5.5v16M8 7h8M8 11h6"/>',
+music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
 settings:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.12 2.12-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.02 1.56V21h-3v-.78a1.7 1.7 0 0 0-1.02-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.02H3v-3h.78A1.7 1.7 0 0 0 5.34 9.4a1.7 1.7 0 0 0-.34-1.88l-.06-.06L7.06 5.34l.06.06a1.7 1.7 0 0 0 1.88.34H9a1.7 1.7 0 0 0 1-1.56V4h3v.78a1.7 1.7 0 0 0 1.02 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.12 2.12-.06.06a1.7 1.7 0 0 0-.34 1.88V11a1.7 1.7 0 0 0 1.56 1H21v3h-.6a1.7 1.7 0 0 0-1 1z"/>'}
 function icon(k){return '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round">'+glyphs[k]+'</svg>'}
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
@@ -514,6 +515,7 @@ $('joystick').onlostpointercapture=()=>{stickId=null;stick.x=stick.y=0;$('knob')
 $('sprint').onpointerdown=e=>{sprinting=true;$('sprint').classList.add('pressed');$('sprint').setPointerCapture(e.pointerId)}
 $('sprint').onlostpointercapture=()=>{sprinting=false;$('sprint').classList.remove('pressed')}
 $('jump').onpointerdown=jump
+$('danceBtn').onpointerdown=e=>{e.preventDefault();if(typeof Dance!=='undefined')Dance.toggle()}
 
 
 let source=null,original=null,cut={x:0,y:0,scale:1.85},portraitUrl='',hairChoice=false,selectedHair=false,previewKit=null,spin=PI+.13,editorDirty=true,gen=0
@@ -549,7 +551,8 @@ cam.position.set(0,1.522,source?1.95:3.76);cam.lookAt(0,source?1.449:.967,0)
 rend.render(miniScene,cam);editorDirty=false
 }
 function hair(s){
-selectedHair=s;editorDirty=true;$('shortHair').classList.toggle('sel',!s);$('ponyHair').classList.toggle('sel',s)}
+selectedHair=s;editorDirty=true;$('shortHair').classList.toggle('sel',!s);$('ponyHair').classList.toggle('sel',s)
+if(typeof BossModels!=='undefined'&&BossModels.applyPreviewModel&&previewKit)BossModels.applyPreviewModel(selectedHair,previewKit.model)}
 $('shortHair').onclick=()=>hair(false);$('ponyHair').onclick=()=>hair(true)
 let previewDrag=0
 $('preview').onpointerdown=e=>{previewDrag=e.clientX;$('preview').setPointerCapture(e.pointerId)}
@@ -609,6 +612,7 @@ $('clear').onclick=()=>{gen++;original=source=null;$('zoom').disabled=true;$('up
 $('save').onclick=()=>{
 portraitUrl=source?faceCanvas.toDataURL('image/webp',.94):original?portraitUrl:''
 hairChoice=selectedHair;hero.setFemale(hairChoice);setFace(hero,portraitUrl)
+if(typeof BossModels!=='undefined'&&BossModels.applyPlayerModel)BossModels.applyPlayerModel(hairChoice)
 let saved=true
 try{if(portraitUrl)localStorage.setItem(faceKey,portraitUrl);else localStorage.removeItem(faceKey);localStorage.setItem('sg_gender_v1',hairChoice?'1':'0')}catch{saved=false}
 showModal();mode=1;yaw=faceDir+PI;pitch=.075;dist=3.32

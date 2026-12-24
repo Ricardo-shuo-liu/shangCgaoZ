@@ -151,7 +151,7 @@ function FE_bindUI() {
   if (hp) {
     hp.insertAdjacentHTML('beforeend',
       '<div class="list"><span>联机与聊天</span><b>点右上角「联机」；T 打开聊天，可开临时对话</b></div>' +
-      '<div class="list"><span>武器与通缉</span><b>1 步枪 · 2 火箭筒 · Q 切换 · F 开火 · R 换弹</b></div>' +
+      '<div class="list"><span>武器与通缉</span><b>1 步枪 · 2 火箭筒 · 3 双星裁决(击倒双双掉落) · Q 切换 · F 开火 · R 换弹 · B 跳舞</b></div>' +
       '<div class="list"><span>炸楼与复原</span><b>火箭筒可炸毁教学楼，倒计时后自动复原</b></div>' +
       '<div class="list"><span>对战匹配</span><b>联机大厅里可匹配 1v1 / 3v3 / 5v5</b></div>');
   }

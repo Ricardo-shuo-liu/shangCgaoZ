@@ -51,7 +51,7 @@ Net.connect = function (addr, name, silent) {
   ws.onopen = () => {
     if (Net.ws !== ws) return;
     Net.connected = true; Net.connecting = false; Net.retryAt = 0;
-    const fl = (driving ? 1 : 0) | (Combat.armed ? 4 : 0) | (Wanted.down ? 8 : 0);
+    const fl = (driving ? 1 : 0) | (Combat.armed ? 4 : 0) | (Wanted.down ? 8 : 0) | (hero.female ? 16 : 0);
     const ti = (typeof Characters !== 'undefined' && Characters.title) ? Characters.title() : '';
     ws.send(JSON.stringify({ t: 'hello', name, ti, x: feRnd(player.x), y: feRnd(player.y), z: feRnd(player.z), yaw: feRnd(yaw), fl, w: Wanted.level | 0, wp: Combat.armed | 0 }));
     UI.updateOnlineUI(); UI.updateChatHeader(); UI.updateQueueUI();
@@ -86,6 +86,7 @@ Net.onClosed = function (wasConnected, manual) {
   Net.id = 0; Net.online = 0; Net.queuedMode = 0; Net.queueInfo = { mode: 0, count: 0, need: 0 };
   Chat.reset();
   Remotes.clear();
+  if (typeof RemoteEntities !== 'undefined') RemoteEntities.clear();
   if (inBattle) Battle.exit(manual ? '已断开连接，返回校园' : '与服务器断开连接，已返回校园', true);
   if (wasConnected && !manual) toast('与服务器断开连接' + (Net.wantConnect && Net.autoReconnect ? '，正在尝试重连…' : ''));
   if (Net.wantConnect && Net.autoReconnect) Net.retryAt = Date.now() + 3500;
@@ -101,6 +102,7 @@ Net.onWorldJoin = function (m) {
   if (wasInBattle) Battle.exit(null, true);
   Net.queuedMode = 0;
   Remotes.clear();
+  if (typeof RemoteEntities !== 'undefined') RemoteEntities.apply(m.ents || []);
   for (const p of m.players || []) Remotes.addWorldPlayer(p);
   Destruction.applyServerSnapshot(m.damaged || []);
   if (m.tempRooms) { Net.tempRooms = m.tempRooms; Chat.renderTempRooms(); }
@@ -120,6 +122,8 @@ Net.onMessage = function (m) {
     case 'damage': Destruction.onServerDamage(m); break;
     case 'repair': Destruction.onServerRepair(m); break;
     case 'fx': Remotes.onRemoteFx(m); break;
+    case 'ents': if (typeof RemoteEntities !== 'undefined' && !Battle.active) RemoteEntities.apply(m.e); break;
+    case 'ehit': if (typeof Wanted !== 'undefined' && Wanted.damageByUid) Wanted.damageByUid(m.uid >>> 0, m.d); break;
     case 'chat': Chat.receive(m); break;
     case 'chat_rooms': Net.tempRooms = m.rooms || []; Chat.renderTempRooms(); Chat.render(); UI.updateOnlineUI(); break;
     case 'chat_joined': Chat.joined(m); break;
@@ -150,12 +154,13 @@ Net.sendState = function (force) {
   const now = performance.now();
   if (!force && now - this.sentStateAt < 75) return;
   const x = feRnd(player.x), y = feRnd(player.y), z = feRnd(player.z), yw = feRnd(yaw);
-  const fl = (driving ? 1 : 0) | ((run > .6 && amount > .4 && !driving) ? 2 : 0) | (Combat.armed ? 4 : 0) | (Wanted.down ? 8 : 0);
+  const fl = (driving ? 1 : 0) | ((run > .6 && amount > .4 && !driving) ? 2 : 0) | (Combat.armed ? 4 : 0) | (Wanted.down ? 8 : 0) | (hero.female ? 16 : 0);
   const w = Wanted.level | 0, wp = Combat.armed | 0;
   const sig = x + ',' + y + ',' + z + ',' + yw + ',' + fl + ',' + w + ',' + wp;
   if (!force && sig === this.lastSig && now - this.sentStateAt < 1500) return;
   this.sentStateAt = now; this.lastSig = sig;
   this.send({ t: 'state', x, y, z, yaw: yw, fl, w, wp });
+  if (typeof RemoteEntities !== 'undefined') RemoteEntities.syncLocal(force);
 };
 Net.sendMatchState = function (force) {
   if (!this.connected || !Battle.active) return;
@@ -163,7 +168,7 @@ Net.sendMatchState = function (force) {
   const now = performance.now();
   if (!force && now - this.sentMatchAt < 55) return;
   this.sentMatchAt = now;
-  const fl = (keys.has('KeyF') || Combat.fireBtn) ? 1 : 0;
+  const fl = ((keys.has('KeyF') || Combat.fireBtn) ? 1 : 0) | (hero.female ? 16 : 0);
   this.send({ t: 'mstate', x: feRnd(player.x), y: feRnd(player.y), z: feRnd(player.z), yaw: feRnd(yaw), fl, wp: Combat.armed | 0 });
 };
 

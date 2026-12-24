@@ -46,6 +46,17 @@
 #healthFill.low{background:linear-gradient(90deg,#f0583e,#ffa14b)}
 #healthFill.mid{background:linear-gradient(90deg,#e7a52e,#f4d04f)}
 #healthTxt{min-width:28px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+/* 跳舞按钮 */
+#danceBtn{opacity:.72;transition:opacity .2s,background .2s,box-shadow .2s}
+#danceBtn.ready{opacity:1;box-shadow:0 0 0 2px #ffd15caa,0 0 18px #ffd15c77}
+#danceBtn.on{background:#c9439de0!important;border-color:#ffd7f0!important;box-shadow:0 0 0 2px #ff9ad9,0 0 22px #ff6ac2aa}
+/* Boss 血条 */
+#bossBar{display:flex;align-items:center;gap:9px;background:#3b1016e8;color:#fff;border:1px solid #ffb36b77;border-radius:16px;padding:5px 14px;box-shadow:0 4px 18px #4a0d1366,0 0 18px #ff833344;backdrop-filter:blur(4px);max-width:min(460px,86vw);animation:bossIn .3s ease}
+#bossBar[hidden]{display:none}
+#bossName{font-size:12px;font-weight:800;letter-spacing:.06em;color:#ffdca8;white-space:nowrap;text-shadow:0 0 8px #ff8a3c99}
+#bossTrack{display:block;flex:1;min-width:96px;height:10px;border-radius:6px;background:#ffffff26;overflow:hidden}
+#bossFill{display:block;height:100%;width:100%;border-radius:6px;background:linear-gradient(90deg,#ff4b3e,#ffb44a);transform-origin:0 50%;transition:transform .12s linear}
+@keyframes bossIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
 body.has-status #laps{top:calc(var(--pad) + 62px)}
 @media(max-width:1250px){body.has-status #laps{top:158px}}
 @media(max-width:790px),(max-height:560px){
